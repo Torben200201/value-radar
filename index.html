@@ -175,7 +175,7 @@ function lzParse(t){const L=(t||'').split('\n\n').find(b=>b.startsWith('🏆 LAN
 function wertParse(t){const L=(t||'').split('\n\n').find(b=>b.startsWith('💼'))?.split('\n');if(!L)return null;const p={};for(const x of (L[1]||'').split(' ')){const m=x.match(/^([\w-]+)=(\d+)$/);if(m)p[m[1]]=Math.min(1,+m[2]/1000)}return{at:+(L[0].match(/· (\d+)$/)||[])[1]||0,p}}
 var WERT;
 function chance(x){const l=x.legs[0];if(x.art!='lang'||x.legs.length!=1||l.st!='offen')return null;const r=l.r??(l.e*l.q*l.fee||0);if(!r)return null;
- if(WERT?.p[x.id]!=null)return{p:WERT.p[x.id],v:WERT.p[x.id]*r,r,e:l.e||0,s:1};const m=(l.k||'').match(/Chance laut Tabelle ([\d.,]+) %/);return m?{p:num(m[1])/100,v:num(m[1])/100*r,r,e:l.e||0,s:0}:null}
+ const m=(l.k||'').match(/Chance laut Tabelle ([\d.,]+) %/);/* 100 % heißt sicher, z. B. schon ausgecasht: bleibt fest */if(WERT?.p[x.id]!=null&&!(m&&num(m[1])>=100))return{p:WERT.p[x.id],v:WERT.p[x.id]*r,r,e:l.e||0,s:1};return m?{p:num(m[1])/100,v:num(m[1])/100*r,r,e:l.e||0,s:0}:null}
 function wertDraw(op){const a=op.filter(x=>x.art=='lang'),c=a.map(chance),z=(n,g)=>{const e=g.reduce((s,x)=>s+x.e,0),v=g.reduce((s,x)=>s+x.v,0);return g.length?`<tr><td>${n} (${g.length})</td><td>${f(e)}</td><td>${f(v)}</td><td>${sg(Math.round(v-e))}</td></tr>`:''},ok=c.filter(Boolean),fehlt=c.length-ok.length;
  $('wert').innerHTML=!a.length?'':`<h2 style="margin-top:26px">Offene Langzeitwetten heute</h2><table class="sum"><thead><tr><th>Grundlage</th><th>Einsatz</th><th>Wert</th><th>Differenz</th></tr></thead><tbody>${z('Berechnet',ok.filter(x=>x.s))}${z('Deine Schätzung',ok.filter(x=>!x.s))}${z('Zusammen',ok)}</tbody></table><p class="m">Wert = Chance mal Auszahlung. ${WERT?`Berechnet am ${new Date(WERT.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} Uhr.`:'Berechnete Werte kommen mit dem nächsten Langzeit-Scan um 9 oder 15 Uhr.'}${fehlt?` ${fehlt} Wetten ohne Chance zählen nicht mit.`:''}</p>`}
 function wertLine(x){const c=chance(x);return c?`<br><span class="m">Wert heute ${eur(Math.round(c.v))} · Chance ${f(c.p*100,c.s?1:0)} %${c.s?'':' (deine Schätzung)'}</span>`:''}
@@ -245,7 +245,7 @@ $('pf').onchange=async()=>{const F=[...$('pf').files];$('pf').value='';if(!F.len
 $('p1').onclick=()=>{$('pd').close();const x=found.find(b=>b.art=='x'),o=found.filter(b=>b!=x);if(x)x.leg.n='X';queue=[];form(slipForm(x?[o[0],x,...o.slice(1)]:found))};
 $('p2').onclick=()=>{$('pd').close();queue=found.map(b=>slipForm([b]));next()};$('p3').onclick=()=>{$('pd').close();queue=[];next()};
 // Neue Version der App holen, sobald sie wieder geöffnet wird.
-const V='4';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
+const V='5';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
 live();pull();fresh();setInterval(()=>{if(!document.hidden)pull()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();fresh()}});
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>
