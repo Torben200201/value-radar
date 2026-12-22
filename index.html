@@ -79,7 +79,7 @@ dialog .go{width:100%;min-height:50px;font-size:17px}
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0},f=(v,d=0)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),eur=v=>f(v,v%1?2:0)+' €',sg=v=>(v>0?'+':v<0?'−':'')+f(Math.abs(v));
 // Wette, Liga, Anbieter, Quote, Modell %, EV %, Klumpen, wacklig
-const mkB=L=>L.map(([t,l,a,q,p,ev,k,r])=>{const fee=a=='Betano'?.947:1;return{id:(t+'-'+a).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase(),t,l,a,q,p,ev,k,r,fee,pp:(1+ev/100)/(q*fee)}});let B=[];
+const mkB=L=>L.map(([t,l,a,q,p,ev,k,r])=>{const fee=a=='Betano'?.947:1;return{id:(t+'-'+a).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase(),t,l,a,q,p,ev,k,r,fee,pp:(1+ev/100)/(q*fee)}});let B=[],lzAt='22.12.2026, vormittags';
 let why={};
 const ART={duell:'Ganzes Duell',x:'X allein',lang:'Langzeit'},ST=['offen','gewonnen','verloren','storno'],BOOK=['Winamax','Betano','Merkur','bet365','Andere'],feeOf=a=>a=='Betano'?.947:1;
 const sgr=v=>Math.abs(v)>=1000?sg2(Math.round(v)).replace(/,00$/,''):sg2(v);
@@ -91,12 +91,12 @@ let bf='',eid=null;
 let S={thr:50,risky:false,bank:1000,lim:0},arch={},parts={},suche='',mehr=50,own={},bets={},opened=new Set(),db=null,cur=null,fil='Alle',tab='jetzt',gone=null,timer,ready=false,dirty=false;
 const stake=(b,q)=>{const o=q*b.fee,e=b.pp*o-1;if(e<=0||o<=1)return 0;return Math.max(1,Math.round(S.bank*Math.min(e/(o-1)/4,.02)*(b.r?.5:1)))};
 const all=()=>Object.values(bets).sort((a,b)=>b.at-a.at),played=b=>all().some(x=>x.ref==b.id);
-const row=b=>`<button class="row" data-b="${b.id}"><b>${b.t}</b><span class="n">+${b.ev} %</span><span class="m">${b.l} · ${b.a} ${f(b.q,2)} ${b.r?'<span class="tag">wacklig</span>':''} ${played(b)?'<span class="tag">gespielt</span>':''}</span></button>`;
+const row=b=>`<button class="row" data-b="${b.id}"><b>${esc(b.t)}</b><span class="n">+${b.ev} %</span><span class="m">${esc(b.l)} · ${esc(b.a)} ${f(b.q,2)} ${b.r?'<span class="tag">wacklig</span>':''} ${played(b)?'<span class="tag">gespielt</span>':''}</span></button>`;
 const shirt=n=>`<svg viewBox="0 0 300 300" role="img" aria-label="Trikot mit der Nummer ${n}, dem k80-Wert des besten Duells"><path d="M100 22 52 42 6 118l46 30 20-26v160q78 14 156 0V122l20 26 46-30-46-76-48-20q-50 30-100 0Z" fill="#fff"/><path d="M52 42 6 118l46 30 20-26ZM248 42l46 76-46 30-20-26Z" fill="#dce2ff"/><path d="M190 27v262q20-2 38-7V122l20-80-48-20Z" fill="#eceffe"/><path d="M100 22q50 30 100 0l-9-5q-41 21-82 0Z" fill="#d7ff3e"/><path d="m13 107 47 30-8 11-46-30ZM287 107l-47 30 8 11 46-30Z" fill="#d7ff3e"/><text x="150" y="88" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="29" fill="#0c1233">k80</text><text x="150" y="232" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${String(n).length>2?118:158}" fill="#0c1233">${n}</text></svg>`;
 function draw(){
  const z=$('q').value.toLowerCase(),L=B.filter(b=>(fil=='Alle'||(fil=='Ohne wacklige'?!b.r:b.a==fil))&&(b.t+' '+b.l).toLowerCase().includes(z));
- $('cnt').textContent=`${L.length} von ${B.length} Wetten ab 15 % EV, Quoten vom Vormittag des 22.12.2026`;
- $('list').innerHTML=L.map(row).join('')||(B.length?'<p class="note">Nichts gefunden. Ändere Suche oder Filter.</p>':'<p class="note">Noch keine Langzeit-Funde. Lade unter „Mehr“ deine Sicherung.</p>');
+ $('cnt').textContent=`${L.length} von ${B.length} Wetten ab 15 % EV, Scan vom ${lzAt}`;
+ $('list').innerHTML=L.map(row).join('')||(B.length?'<p class="note">Nichts gefunden. Ändere Suche oder Filter.</p>':'<p class="note">Gerade keine Langzeit-Funde. Der Scan läuft täglich um 9 und um 15 Uhr.</p>');
  $('filt').innerHTML=['Alle','Ohne wacklige','Winamax','Betano','Merkur'].map(x=>`<button data-f="${x}" aria-pressed="${x==fil}">${x}</button>`).join('');
  const A=all(),sum=(a,g)=>a.reduce((s,x)=>s+g(x),0),op=A.filter(isOpen),done=A.filter(x=>!isOpen(x)),win=a=>sum(a,back)-sum(a,ein);
  $('stats').innerHTML=[['Noch offen',eur(sum(op,x=>sum(x.legs.filter(l=>l.st=='offen'),l=>l.e)))],['Abgerechnet',f(done.length)],['Gewinn',sgr(win(done))+' €']].map(x=>`<div><span class="n">${x[1]}</span><small>${x[0]}</small></div>`).join('');
@@ -121,7 +121,7 @@ function go(t){tab=['jetzt','langzeit','wetten','mehr'].includes(t)?t:'jetzt';fo
 function calc(){const q=num($('dq').value),e=num($('de').value),ev=(cur.pp*q*cur.fee-1)*100;
  $('dn').innerHTML=[['Vorteil (EV)',sg(Math.round(ev))+' %'],['Modell',f(cur.p,1)+' %'],['Mindestquote',f(Math.ceil(100/(cur.pp*cur.fee))/100,2)]].map(x=>`<div><span class="n">${x[1]}</span><small>${x[0]}</small></div>`).join('');
  const s=stake(cur,q);$('dc').textContent=ev<=0?'Zu dieser Quote lohnt sich die Wette laut Modell nicht mehr.':`Vorschlag: ${eur(s)}. Bei Gewinn kommen ${f(e*q*cur.fee,2)} € zurück${cur.fee<1?', Betano-Abzug eingerechnet':''}. Laut Modell verlierst du sie in ${f(100-cur.p,1)} % der Fälle.`;$('dgo').disabled=!(q>1&&e>0);$('dgo').style.opacity=q>1&&e>0?1:.45}
-function open(id,q,e){cur=B.find(b=>b.id==id);if(!cur)return;$('dt').textContent=cur.t;$('ds').textContent=`${cur.l} · ${cur.a} ${f(cur.q,2)} am 22.12.2026`;$('dw').hidden=!cur.k;$('dw').textContent=why[cur.k]||'';$('dq').value=q??f(cur.q,2);$('de').value=e??stake(cur,cur.q);calc();if(!$('dlg').open)$('dlg').showModal()}
+function open(id,q,e){cur=B.find(b=>b.id==id);if(!cur)return;$('dt').textContent=cur.t;$('ds').textContent=`${cur.l} · ${cur.a} ${f(cur.q,2)} · Scan vom ${lzAt}`;$('dw').hidden=!cur.k;$('dw').textContent=why[cur.k]||'';$('dq').value=q??f(cur.q,2);$('de').value=e??stake(cur,cur.q);calc();if(!$('dlg').open)$('dlg').showModal()}
 function toast(t,undo){$('toast').firstChild.textContent=t;$('toast').lastChild.hidden=!undo;gone=undo;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
 const fail=()=>toast('Speichern hat nicht geklappt. Bitte nochmal versuchen.');
 const mix=()=>{bets=Object.fromEntries(Object.entries({...arch,...own}).filter(e=>e[1]));draw()};
@@ -157,7 +157,7 @@ const store=LS.get('vr-data',{bets:{},settings:{}}),subs=[];
 const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]},save=()=>{LS.set('vr-data',store);subs.forEach(f=>f())};
 db={doc:p=>{const[c,i]=split(p);return{set:async v=>{(store[c]??={})[i]=JSON.parse(JSON.stringify(v));save()},delete:async()=>{delete store[c]?.[i];save()}}}};
 const load=()=>{own={};for(const x of Object.values(store.bets||{}))if(x?.id)own[x.id]=x.del?null:norm(x);
- B=mkB(store.settings?.funde?.list||[]);why=store.settings?.funde?.why||{};arch={};for(const n of['archiv','archiv-lang'])for(const x of store.settings?.[n]?.list||[])arch[x.id]=norm(x);
+ lzLoad();arch={};for(const n of['archiv','archiv-lang'])for(const x of store.settings?.[n]?.list||[])arch[x.id]=norm(x);
  if(store.settings?.main&&!dirty)S={...S,...store.settings.main};mix()};
 subs.push(load);ready=true;load();navigator.storage?.persist?.().catch(()=>{});
 
@@ -166,6 +166,13 @@ const BOT=LS.get('vr-bot',{});let scan=LS.get('vr-scan',null),err='';
 async function tg(token,method,body){let r;try{r=await fetch(`https://api.telegram.org/bot${token}/${method}`,body instanceof FormData?{method:'POST',body}:{cache:'no-store'})}catch{throw new Error('Telegram ist gerade nicht erreichbar.')}
  const j=await r.json().catch(()=>({}));if(j.ok)return j.result;throw new Error(r.status==401||r.status==404?'Der Token stimmt nicht mehr. Trag unter „Mehr“ den aktuellen ein.':'Telegram meldet: '+(j.description||r.status))}
 const dn=s=>num(s);
+// Langzeitliste aus der angepinnten Nachricht. Gibt es noch keine, bleibt die Liste aus der Sicherung.
+function lzParse(t){const L=(t||'').split('\n\n').find(b=>b.startsWith('🏆 LANGZEIT'))?.split('\n');if(!L)return null;const list=[];
+ for(const l of L.slice(2)){const m=l.match(/^(🔹|⚠️?)\s*(.+) \| (.+) \| (.+) ([\d.,]+) \| ([\d.,]+) % \| \+([\d.]+) %$/u);if(m)list.push([m[2],m[3],m[4],num(m[5].replace(/\.(?=\d{3})/g,'')),num(m[6]),num(m[7].replace(/\./g,'')),'',m[1]!='🔹'?1:0])}
+ return{at:L[0].replace(/^.*LANGZEIT · /,''),list}}
+function lzLoad(){const z=lzParse(LS.get('vr-scan',null)?.text),o=store.settings?.funde;if(z){B=mkB(z.list);why={};lzAt=z.at}else{B=mkB(o?.list||[]);why=o?.why||{};lzAt='22.12.2026, vormittags'}}
+// Die Nachricht wird auch vom Langzeit-Scan geändert. Für die Duelle zählt deshalb die Uhrzeit in der Überschrift.
+function duelAt(t,edit){const m=t.match(/^📋 AKTUELLER SCAN · (\d\d):(\d\d)/u);if(!m)return edit;const d=new Date(edit);d.setHours(+m[1],+m[2],0,0);if(d>edit+6e4)d.setDate(d.getDate()-1);return+d}
 function parse(t){const P=t.split('\n\n'),duels=[];for(const b of P){const L=b.split('\n'),m=L[0].match(/^(✅|▫️?)\s*(.+) – (.+)$/u);if(!m)continue;
   const x=(L[2]||'').match(/X ([\d.,]+) · k80 (-?\d+) · X-Abw\. ([+-]?[\d.,]+)/);if(!x)continue;
   const od=[],warn=[];for(const l of L.slice(3)){const o=l.match(/^(.+): Winamax ([\d.,]+|–) \| (.+?) ([\d.,]+)(?: \((?:netto ([\d.,]+)|Stand ([\d:]+))\))?$/);if(o)od.push({n:o[1],w:dn(o[2]),a:o[3],q:dn(o[4]),net:dn(o[5]||o[4]),st:o[6]||''});else if(/^\s*⚠️/.test(l))warn.push(l.trim())}
@@ -183,7 +190,7 @@ function live(){const now=Date.now(),old=scan?Math.floor((now-scan.at)/6e4):0,h=
  $('duels').innerHTML=p.duels.map((d,i)=>`<div class="duel ${d.v?'v':''}"><div><span>${esc(d.a)} – ${esc(d.b)}</span><span>k80: ${d.k}</span></div><p class="m">${esc(d.g)}${d.v?' <span class="tag">Value</span>':''}</p><p>X ${f(d.x,2)} · X-Abw. ${esc(d.d)} %</p>${d.od.length?`<div class="od"><small class="m">Spieler</small><small class="m">Winamax</small><small class="m">Beste externe</small>${d.od.map(o=>`<span>${esc(o.n)}</span><span>${o.w?f(o.w,2):'–'}</span><span>${f(o.q,2)} ${esc(o.a)}${o.net!=o.q?`<br><small class="m">netto ${f(o.net,2)}</small>`:''}${o.st?`<br><small class="m">Stand ${esc(o.st)}</small>`:''}</span>`).join('')}</div>`:''}${d.warn.map(w=>`<p class="m">${esc(w)}</p>`).join('')}<div class="acts"><button data-nx="${i}">X eintragen</button>${d.od.length==2?`<button data-nd="${i}">Ganzes Duell eintragen</button>`:''}</div></div>`).join('')}
 let busy=false;async function pull(say){if(!BOT.token||busy)return live();busy=true;
  try{const c=await tg(BOT.token,'getChat?chat_id='+encodeURIComponent(BOT.chat)),m=c.pinned_message;err='';
-  if(m?.text?.startsWith('📋')){scan={text:m.text,at:(m.edit_date||m.date)*1000};LS.set('vr-scan',scan);if(say)toast('Aktualisiert')}else err='Im Chat mit deinem Bot ist noch kein Scan angepinnt. Schalte im Scanner die Automatik ein.'}
+  if(m?.text?.startsWith('📋')){scan={text:m.text,at:duelAt(m.text,(m.edit_date||m.date)*1000)};LS.set('vr-scan',scan);lzLoad();draw();if(say)toast('Aktualisiert')}else err='Im Chat mit deinem Bot ist noch kein Scan angepinnt. Schalte im Scanner die Automatik ein.'}
  catch(e){err=e.message}busy=false;live()}
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.r)return pull(true);const i=d.nx??d.nd;if(i==null)return;const x=parse(scan.text).duels[i],X={n:`X ${x.a} – ${x.b}`,a:'Winamax',q:x.x,e:200},t=x.g.replace(/,[^,]*,[^,]*$/,'');
  if(d.nx!=null)return form({art:'x',t,at:Date.now(),legs:[X]});
@@ -223,7 +230,7 @@ $('pf').onchange=async()=>{const F=[...$('pf').files];$('pf').value='';if(!F.len
 $('p1').onclick=()=>{$('pd').close();const x=found.find(b=>b.art=='x'),o=found.filter(b=>b!=x);if(x)x.leg.n='X';queue=[];form(slipForm(x?[o[0],x,...o.slice(1)]:found))};
 $('p2').onclick=()=>{$('pd').close();queue=found.map(b=>slipForm([b]));next()};$('p3').onclick=()=>{$('pd').close();queue=[];next()};
 // Neue Version der App holen, sobald sie wieder geöffnet wird.
-const V='2';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
+const V='3';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
 live();pull();fresh();setInterval(()=>{if(!document.hidden)pull()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();fresh()}});
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>
