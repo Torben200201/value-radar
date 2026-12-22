@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Value-Radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;connect-src 'self' https://api.telegram.org;img-src 'self' data:">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1d3be0">
+<meta name="apple-mobile-web-app-title" content="Value-Radar">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#0c1233,#f1f3ff);--mut:light-dark(#555c7d,#a9b1d8);--line:light-dark(#dcdff0,#283063);--soft:light-dark(#eef0fd,#161d4a);--blue:light-dark(#1d3be0,#2443ea);--link:light-dark(#1d3be0,#a9b8ff);--lime:#d7ff3e;--bad:light-dark(#b3202c,#ff9aa2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05}
+h2{font-size:28px;margin:30px 0 6px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;padding:0 16px}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.w{max-width:760px;margin:auto;padding:0 18px}
+main{padding-bottom:110px}
+small,.m{color:var(--mut);font-size:14px}
+.hero{background:var(--blue);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 24px}.head{margin-top:env(safe-area-inset-top,0px)}.duel.v{border-left:5px solid var(--link);padding-left:12px}.duel p{margin:3px 0}.od{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr);gap:2px 10px;margin:8px 0;font-variant-numeric:tabular-nums}.od small{font-size:13px}input[type=password]{width:100%;min-height:46px;border:1px solid var(--mut);border-radius:10px;background:var(--bg);padding:0 12px;font-size:17px;margin-top:4px}
+.hero small{color:#dfe4ff}.hero .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;margin-top:10px}
+.hero h1{font-size:clamp(34px,9vw,52px);margin-bottom:8px}.hero svg{width:100%;max-height:300px;display:block}
+.go{background:var(--lime);color:#0c1233;border:0;font-weight:600;margin-top:16px}
+.head{font-size:32px;padding-top:22px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 0;align-items:center}
+.row b{font-weight:600;font-size:17px}.row .n{font-size:30px;grid-row:span 2;color:var(--link)}
+.tag{display:inline-block;background:var(--soft);color:var(--ink);border-radius:6px;padding:0 7px;font-size:13px}
+.bar{height:10px;border-radius:5px;background:var(--soft);position:relative;overflow:hidden;margin:7px 0 4px}.bar i{position:absolute;inset:0 auto 0 0;background:var(--link);border-radius:5px}
+.duel{padding:13px 0;border-bottom:1px solid var(--line)}.duel div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.scroll button{flex:none}
+[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.note{background:var(--soft);border-radius:12px;padding:14px 16px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.stats .n{font-size:32px;display:block}
+label{display:block;font-weight:500;margin-top:14px}
+input[type=text],input[type=date],input[type=search],select{width:100%;min-height:46px;border:1px solid var(--mut);border-radius:10px;background:var(--bg);padding:0 12px;font-size:17px;margin-top:4px}
+input[type=range]{width:100%;height:44px;accent-color:var(--link)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--link);vertical-align:-5px;margin-right:8px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:2;padding-bottom:env(safe-area-inset-bottom,0)}
+nav div{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button{border:0;border-radius:0;min-height:62px;padding:4px;font-size:14px;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:2px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--link);font-weight:600}
+dialog{border:0;padding:20px 18px 26px;width:min(100%,560px);max-width:none;margin:auto auto 0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);max-height:92%;overflow:auto}
+dialog::backdrop{background:#060a26aa}dialog h2{margin:0 0 4px;font-size:30px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+dialog .go{width:100%;min-height:50px;font-size:17px}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:84px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;gap:12px;align-items:center;z-index:3;width:max-content;max-width:92%}#toast[hidden],[hidden]{display:none!important}
+#toast button{border:0;text-decoration:underline;padding:0 4px}
+.sum{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 14px}.sum th,.sum td{text-align:right;padding:10px 0 10px 8px;border-bottom:1px solid var(--line)}.sum th{font-weight:500;color:var(--mut);font-size:14px}.sum th:first-child,.sum td:first-child{text-align:left;padding-left:0}.sum tr:last-child td{font-weight:600}.leg{border-top:1px solid var(--line);margin-top:14px}#stats .n{font-size:24px;white-space:nowrap}details.bet summary{cursor:pointer;min-height:44px}.bet{padding:14px 0;border-bottom:1px solid var(--line)}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts button{padding:0 12px;font-size:15px}
+</style></head><body>
+<main>
+<section id="p-jetzt"><div class="hero"><div class="w"><small id="when"></small><div class="g" id="hero"></div></div></div>
+<div class="w"><div id="info"></div><h2 id="dh">Torschützen-Duelle</h2><div id="duels"></div></div></section>
+
+<section id="p-langzeit" hidden><div class="w"><h1 class="head">Langzeitwetten</h1><p class="m" id="cnt"></p>
+<input type="search" id="q" placeholder="Team oder Liga suchen" aria-label="Team oder Liga suchen">
+<div class="scroll" id="filt"></div><div id="list"></div></div></section>
+
+<section id="p-wetten" hidden><div class="w"><h1 class="head">Abrechnung</h1><div class="stats" id="stats"></div><table class="sum"><thead><tr><th>Abgerechnet</th><th>Einsatz</th><th>Rückfluss</th><th>Gewinn</th><th>Rendite</th></tr></thead><tbody id="sum"></tbody></table><h2 style="margin-top:26px">Ganzes Duell im Detail</h2><table class="sum"><thead><tr><th>Teilwette</th><th>Einsatz</th><th>Rückfluss</th><th>Gewinn</th><th>Rendite</th></tr></thead><tbody id="sum2"></tbody></table><div id="limit"></div><button class="go" id="add">Wette eintragen</button><div id="clump"></div><label for="bs" style="margin-top:16px;display:block">Wetten suchen<input type="search" id="bs" placeholder="Team, Spieler oder Anbieter"></label><div class="scroll" id="bfilt"></div><div id="bets"></div><p class="m" id="save" style="margin-top:14px"></p></div></section>
+
+<section id="p-mehr" hidden><div class="w"><h1 class="head">Einstellungen</h1>
+<h2>Live-Scan verbinden</h2><p class="m">Trag den Token von deinem Telegram-Bot ein. Er bleibt auf diesem Gerät und geht nur an Telegram. Schreib deinem Bot vorher kurz „Hallo“.</p>
+<label for="tok">Token vom BotFather<input type="password" id="tok" autocomplete="off" spellcheck="false"></label><button class="go" id="con">Verbinden</button><p id="cs" role="status" style="margin-top:10px"></p>
+<h2>Deine Wetten sichern</h2><p class="m">Die Wetten liegen nur auf diesem Gerät. Schick dir ab und zu eine Sicherung.</p>
+<button class="go" id="bak">Sicherung an Telegram schicken</button><label for="imp">Sicherung laden<input type="file" id="imp" accept=".json,application/json" style="display:block;margin-top:8px;min-height:44px;max-width:100%"></label><p id="bs2" role="status" style="margin-top:10px"></p>
+<h2>Einsatz</h2><p class="m">Vorschlag bei Langzeitwetten: ein Viertel Kelly, höchstens 2 % vom Wettbudget. Trag deine Beträge ein.</p>
+<div class="two"><label for="bank">Wettbudget (€)<input type="text" inputmode="decimal" id="bank"></label><label for="lim">Limit pro Monat (€)<input type="text" inputmode="decimal" id="lim"></label></div></div></section>
+</main>
+<nav aria-label="Bereiche"><div id="nav"></div></nav>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p class="m" id="ds"></p><div class="stats" id="dn"></div><p id="dw" class="note"></p>
+<div class="two"><label for="dq">Quote jetzt<input type="text" inputmode="decimal" id="dq"></label><label for="de">Dein Einsatz (€)<input type="text" inputmode="decimal" id="de"></label></div>
+<p class="m" id="dc" style="margin-top:10px" aria-live="polite"></p><button class="go" id="dgo">Als gespielt eintragen</button><button id="dx" style="width:100%;margin-top:8px">Schließen</button></dialog>
+<dialog id="fd" aria-labelledby="ft"><h2 id="ft">Wette eintragen</h2><form id="ff" novalidate><label for="fa">Art<select id="fa"><option value="duell">Ganzes Duell</option><option value="x">X allein</option><option value="lang">Langzeitwette</option></select></label><label for="fn"><span id="fnl"></span><input type="text" id="fn" autocomplete="off"></label><label for="fdt">Datum<input type="date" id="fdt"></label><div id="fl"></div><p class="m" id="fe" role="alert" style="margin-top:12px"></p><button class="go">Speichern</button><button type="button" id="fx" style="width:100%;margin-top:8px">Abbrechen</button></form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0},f=(v,d=0)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),eur=v=>f(v,v%1?2:0)+' €',sg=v=>(v>0?'+':v<0?'−':'')+f(Math.abs(v));
+// Wette, Liga, Anbieter, Quote, Modell %, EV %, Klumpen, wacklig
+const mkB=L=>L.map(([t,l,a,q,p,ev,k,r])=>{const fee=a=='Betano'?.947:1;return{id:(t+'-'+a).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase(),t,l,a,q,p,ev,k,r,fee,pp:(1+ev/100)/(q*fee)}});let B=[];
+let why={};
+const ART={duell:'Ganzes Duell',x:'X allein',lang:'Langzeit'},ST=['offen','gewonnen','verloren','storno'],BOOK=['Winamax','Betano','Merkur','bet365','Andere'],feeOf=a=>a=='Betano'?.947:1;
+const sgr=v=>Math.abs(v)>=1000?sg2(Math.round(v)).replace(/,00$/,''):sg2(v);
+const sg2=v=>(v>=.005?'+':v<=-.005?'−':'')+f(Math.abs(v),2);
+// Ältere Einträge hatten nur eine Quote ohne Teilwetten.
+const norm=x=>x.legs?{...x,legs:x.legs.map(l=>({...l}))}:{id:x.id,ref:x.ref||'',art:'lang',t:x.t,k:x.k||'',at:x.at,legs:[{n:'',a:x.a,q:x.q,e:x.e,fee:x.fee,st:x.st}]};
+const ein=x=>x.legs.reduce((s,l)=>s+(l.st=='storno'?0:l.e||0),0),pay=l=>l.st=='gewonnen'?l.r??(l.e*l.q*l.fee||0):0,back=x=>x.legs.reduce((s,l)=>s+pay(l),0),isOpen=x=>x.legs.some(l=>l.st=='offen');
+let bf='',eid=null;
+let S={thr:50,risky:false,bank:1000,lim:0},arch={},parts={},suche='',mehr=50,own={},bets={},opened=new Set(),db=null,cur=null,fil='Alle',tab='jetzt',gone=null,timer,ready=false,dirty=false;
+const stake=(b,q)=>{const o=q*b.fee,e=b.pp*o-1;if(e<=0||o<=1)return 0;return Math.max(1,Math.round(S.bank*Math.min(e/(o-1)/4,.02)*(b.r?.5:1)))};
+const all=()=>Object.values(bets).sort((a,b)=>b.at-a.at),played=b=>all().some(x=>x.ref==b.id);
+const row=b=>`<button class="row" data-b="${b.id}"><b>${b.t}</b><span class="n">+${b.ev} %</span><span class="m">${b.l} · ${b.a} ${f(b.q,2)} ${b.r?'<span class="tag">wacklig</span>':''} ${played(b)?'<span class="tag">gespielt</span>':''}</span></button>`;
+const shirt=n=>`<svg viewBox="0 0 300 300" role="img" aria-label="Trikot mit der Nummer ${n}, dem k80-Wert des besten Duells"><path d="M100 22 52 42 6 118l46 30 20-26v160q78 14 156 0V122l20 26 46-30-46-76-48-20q-50 30-100 0Z" fill="#fff"/><path d="M52 42 6 118l46 30 20-26ZM248 42l46 76-46 30-20-26Z" fill="#dce2ff"/><path d="M190 27v262q20-2 38-7V122l20-80-48-20Z" fill="#eceffe"/><path d="M100 22q50 30 100 0l-9-5q-41 21-82 0Z" fill="#d7ff3e"/><path d="m13 107 47 30-8 11-46-30ZM287 107l-47 30 8 11 46-30Z" fill="#d7ff3e"/><text x="150" y="88" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="29" fill="#0c1233">k80</text><text x="150" y="232" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${String(n).length>2?118:158}" fill="#0c1233">${n}</text></svg>`;
+function draw(){
+ const z=$('q').value.toLowerCase(),L=B.filter(b=>(fil=='Alle'||(fil=='Ohne wacklige'?!b.r:b.a==fil))&&(b.t+' '+b.l).toLowerCase().includes(z));
+ $('cnt').textContent=`${L.length} von ${B.length} Wetten ab 15 % EV, Quoten vom Vormittag des 22.12.2026`;
+ $('list').innerHTML=L.map(row).join('')||(B.length?'<p class="note">Nichts gefunden. Ändere Suche oder Filter.</p>':'<p class="note">Noch keine Langzeit-Funde. Lade unter „Mehr“ deine Sicherung.</p>');
+ $('filt').innerHTML=['Alle','Ohne wacklige','Winamax','Betano','Merkur'].map(x=>`<button data-f="${x}" aria-pressed="${x==fil}">${x}</button>`).join('');
+ const A=all(),sum=(a,g)=>a.reduce((s,x)=>s+g(x),0),op=A.filter(isOpen),done=A.filter(x=>!isOpen(x)),win=a=>sum(a,back)-sum(a,ein);
+ $('stats').innerHTML=[['Noch offen',eur(sum(op,x=>sum(x.legs.filter(l=>l.st=='offen'),l=>l.e)))],['Abgerechnet',f(done.length)],['Gewinn',sgr(win(done))+' €']].map(x=>`<div><span class="n">${x[1]}</span><small>${x[0]}</small></div>`).join('');
+ const zl=(n,e,b)=>`<tr><td>${n}</td><td>${f(e)}</td><td>${f(b)}</td><td>${sgr(b-e)}</td><td>${e?sg(Math.round((b/e-1)*100))+' %':'–'}</td></tr>`;
+ $('sum').innerHTML=[...Object.entries(ART),['','Gesamt']].map(([k,n])=>{const a=done.filter(x=>!k||x.art==k);return zl(n,sum(a,ein),sum(a,back))}).join('');
+ const dl=done.filter(x=>x.art=='duell').flatMap(x=>x.legs).filter(l=>l.st!='storno'),isX=l=>/^X\b/.test(l.n);
+ $('sum2').innerHTML=[['X',isX],...BOOK.map(b=>['Spieler '+b,l=>!isX(l)&&l.a==b])].map(([n,t])=>[n,dl.filter(t)]).filter(x=>x[1].length).map(([n,a])=>zl(n,sum(a,l=>l.e||0),sum(a,pay))).join('')||'<tr><td colspan="5">Noch kein Duell abgerechnet</td></tr>';
+ $('bfilt').innerHTML=[['','Alle'],['offen','Offen'],...Object.entries(ART)].map(([k,n])=>`<button data-bf="${k}" aria-pressed="${k==bf}">${n}</button>`).join('');
+ const n=new Date(),mon=sum(A.filter(x=>{if(x.zeit)return false;const d=new Date(x.at);return d.getMonth()==n.getMonth()&&d.getFullYear()==n.getFullYear()}),ein);
+ $('limit').innerHTML=!S.lim?`<b>${eur(mon)} Einsatz in diesem Monat</b><p class="m">Kein Monatslimit gesetzt. Du kannst es unter „Mehr“ eintragen.</p>`:`<b>${eur(mon)} von ${eur(S.lim)} Monatslimit</b><div class="bar"><i style="width:${S.lim?Math.min(100,mon/S.lim*100):100}%"></i></div>${mon>S.lim?'<p style="color:var(--bad)">Du bist über deinem Monatslimit.</p>':''}`;
+ const c={};op.forEach(x=>{if(x.k)c[x.k]=(c[x.k]||0)+1});
+ $('clump').innerHTML=Object.entries(c).filter(x=>x[1]>1).map(([k,v])=>`<div class="note"><b>Klumpen: ${v} offene Wetten auf ${esc(k)}</b><br>${why[k]||''}</div>`).join('');
+ const LZ=A.filter(x=>x.art=='lang'),nr=new Map(LZ.map((x,i)=>[x.id,LZ.length-i])),wann=x=>[nr.has(x.id)?'Nr. '+nr.get(x.id):'',x.zeit?'':new Date(x.at).toLocaleDateString('de-DE')].filter(Boolean).join(' · ');
+ const q=suche.trim().toLowerCase(),V=A.filter(x=>(!bf||(bf=='offen'?isOpen(x):x.art==bf))&&(!q||[x.t,wann(x),x.note,...x.legs.flatMap(l=>[l.n,l.a])].join(' ').toLowerCase().includes(q)));
+ $('bets').innerHTML=V.slice(0,mehr).map(x=>`<details class="bet" data-id="${esc(x.id)}"${opened.has(x.id)?' open':''}><summary><b>${esc(x.t)}</b><br><span class="m">${ART[x.art]} · ${wann(x)} · ${isOpen(x)?`Offen, Einsatz ${eur(ein(x))}`:x.legs.every(l=>l.st=='storno')?'Erstattet':`Ergebnis ${sg2(back(x)-ein(x))} €`}</span></summary>${x.note?`<p class="m">${esc(x.note)}</p>`:''}${x.legs.map((l,i)=>`<div class="acts" style="align-items:center"><span style="flex:1 1 100%">${l.n?esc(l.n)+', ':''}${esc(l.a)} ${l.q?f(l.q,2):'(Quote fehlt)'}, ${l.e?eur(l.e):'Einsatz fehlt'}${pay(l)?` → ${f(pay(l),2)} €`:''}${l.k?` <span class="m">(${esc(l.k)})</span>`:''}</span>${ST.map(s=>`<button data-s="${s}" data-l="${i}" data-i="${esc(x.id)}" aria-pressed="${s==l.st}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`).join('')}<div class="acts"><button data-ed="${esc(x.id)}">Bearbeiten</button><button data-del="${esc(x.id)}">Löschen</button></div></details>`).join('')||(A.length?'<div class="note"><b>Keine Wette gefunden</b><br>Ändere die Suche oder den Filter.</div>':'<div class="note"><b>Hier ist noch keine Wette</b><br>Lade unter „Mehr“ deine Sicherung oder tippe auf „Wette eintragen“.</div>');
+ if(V.length>mehr)$('bets').insertAdjacentHTML('beforeend',`<button data-mehr="1" style="width:100%;margin-top:14px">Mehr anzeigen (${f(V.length-mehr)} weitere)</button>`);
+ $('save').textContent=db?'Deine Wetten sind auf diesem Gerät gespeichert.':ready?'Speichern geht hier nicht.':'Speicher wird verbunden …';
+ for(const k of['bank','lim'])if(document.activeElement!=$(k))$(k).value=String(S[k]).replace('.',',');
+}
+function go(t){tab=['jetzt','langzeit','wetten','mehr'].includes(t)?t:'jetzt';for(const s of document.querySelectorAll('section'))s.hidden=s.id!='p-'+tab;
+ $('nav').innerHTML=[['jetzt','Jetzt','M13 2 4 14h7l-1 8 9-12h-7z'],['langzeit','Langzeit','M7 4h10v5a5 5 0 0 1-10 0zM12 14v6M8 20h8M7 6H3q0 5 5 5M17 6h4q0 5-5 5'],['wetten','Abrechnung','M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6'],['mehr','Mehr','M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 .01 0M8 14.500a2.5 2.500 0 1 0 .01 0']].map(x=>`<button data-t="${x[0]}" ${x[0]==tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x[2]}"/></svg>${x[1]}</button>`).join('');scrollTo(0,0)}
+function calc(){const q=num($('dq').value),e=num($('de').value),ev=(cur.pp*q*cur.fee-1)*100;
+ $('dn').innerHTML=[['Vorteil (EV)',sg(Math.round(ev))+' %'],['Modell',f(cur.p,1)+' %'],['Mindestquote',f(Math.ceil(100/(cur.pp*cur.fee))/100,2)]].map(x=>`<div><span class="n">${x[1]}</span><small>${x[0]}</small></div>`).join('');
+ const s=stake(cur,q);$('dc').textContent=ev<=0?'Zu dieser Quote lohnt sich die Wette laut Modell nicht mehr.':`Vorschlag: ${eur(s)}. Bei Gewinn kommen ${f(e*q*cur.fee,2)} € zurück${cur.fee<1?', Betano-Abzug eingerechnet':''}. Laut Modell verlierst du sie in ${f(100-cur.p,1)} % der Fälle.`;$('dgo').disabled=!(q>1&&e>0);$('dgo').style.opacity=q>1&&e>0?1:.45}
+function open(id,q,e){cur=B.find(b=>b.id==id);if(!cur)return;$('dt').textContent=cur.t;$('ds').textContent=`${cur.l} · ${cur.a} ${f(cur.q,2)} am 22.12.2026`;$('dw').hidden=!cur.k;$('dw').textContent=why[cur.k]||'';$('dq').value=q??f(cur.q,2);$('de').value=e??stake(cur,cur.q);calc();if(!$('dlg').open)$('dlg').showModal()}
+function toast(t,undo){$('toast').firstChild.textContent=t;$('toast').lastChild.hidden=!undo;gone=undo;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
+const fail=()=>toast('Speichern hat nicht geklappt. Bitte nochmal versuchen.');
+const mix=()=>{bets=Object.fromEntries(Object.entries({...arch,...own}).filter(e=>e[1]));draw()};
+const put=x=>{bets[x.id]=x;draw();if(db)db.doc('bets/'+x.id).set(x).catch(fail)};
+const del=id=>{const x=bets[id];if(!x)return;delete bets[id];draw();if(db)(arch[id]?db.doc('bets/'+id).set({id,del:true}):db.doc('bets/'+id).delete()).catch(fail);return x};
+const keep=()=>{dirty=true;draw();clearTimeout(keep.t);keep.t=setTimeout(()=>{if(db)db.doc('settings/main').set({...S}).then(()=>dirty=false,fail)},500)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.t){go(d.t);try{history.replaceState(null,'','#'+d.t)}catch{}}else if(d.b)open(d.b);else if(d.f){fil=d.f;draw()}else if(d.bf!=null){bf=d.bf;mehr=50;draw()}else if(d.mehr){mehr+=100;draw()}else if(d.ed)form(bets[d.ed]);else if(d.s){const x=norm(bets[d.i]);x.legs[+d.l].st=d.s;put(x)}else if(d.del){const x=del(d.del);toast('Wette gelöscht',()=>put(x))}});
+$('toast').lastChild.onclick=()=>{gone&&gone();$('toast').hidden=true};
+$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target==$('dlg')&&e.offsetY<0)$('dlg').close()};
+$('dq').oninput=()=>{$('de').value=stake(cur,num($('dq').value));calc()};$('de').oninput=calc;$('q').oninput=draw;
+$('dgo').onclick=()=>{const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),c=cur;$('dlg').close();put({id,ref:c.id,art:'lang',t:c.t,k:c.k||'',at:Date.now(),legs:[{n:'',a:c.a,q:num($('dq').value),e:num($('de').value),fee:c.fee,st:'offen'}]});toast('Wette eingetragen',()=>del(id))};
+for(const k of['bank','lim'])$(k).oninput=()=>{S[k]=num($(k).value);keep()};
+const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function fields(legs){const a=$('fa').value;$('fnl').textContent=a=='lang'?'Wette':'Spiel';$('fn').placeholder=a=='lang'?'z. B. Bayern Meister':'z. B. Inter – Lazio';
+ const N=legs?legs.map((l,i)=>a=='lang'?'':'Teilwette '+(i+1)):a=='duell'?['Spieler A','X','Spieler B']:a=='x'?['Duell']:[''];
+ $('fl').innerHTML=N.map((n,i)=>{const l=legs?.[i]||{a:'Winamax'};return `<div class="${a=='duell'?'leg':''}">${n=='X'?'<label><b>X</b></label>':n?`<label for="l${i}n">${n}<input type="text" id="l${i}n" autocomplete="off" value="${esc(l.n||'')}"></label>`:''}<label for="l${i}a">Anbieter<select id="l${i}a">${(BOOK.includes(l.a)?BOOK:[l.a,...BOOK]).map(b=>`<option${b==l.a?' selected':''}>${esc(b)}</option>`).join('')}</select></label><div class="two"><label for="l${i}q">Quote<input type="text" inputmode="decimal" id="l${i}q" value="${l.q?String(l.q).replace('.',','):''}"></label><label for="l${i}e">Einsatz (€)<input type="text" inputmode="decimal" id="l${i}e" value="${l.e?String(l.e).replace('.',','):''}"></label></div></div>`}).join('')}
+const read=()=>[...$('fl').children].map((_,i)=>({n:$('l'+i+'n')?$('l'+i+'n').value.trim():$('fa').value=='duell'?'X':'',a:$('l'+i+'a').value,q:num($('l'+i+'q').value),e:num($('l'+i+'e').value)}));
+function form(x){eid=x?.id||null;$('ft').textContent=eid?'Wette bearbeiten':'Wette eintragen';$('fa').value=x?.art||(ART[bf]?bf:'duell');$('fa').disabled=!!eid;$('fn').value=x?.t||'';$('fdt').value=x?.zeit?'':iso(x?.at||Date.now());$('fe').textContent='';fields(x?.legs);if(!$('fd').open)$('fd').showModal()}
+$('bs').oninput=()=>{suche=$('bs').value;mehr=50;draw()};
+$('bets').addEventListener('toggle',e=>{const i=e.target.dataset?.id;if(i)e.target.open?opened.add(i):opened.delete(i)},true);
+$('add').onclick=()=>form();$('fa').onchange=()=>fields();$('fx').onclick=()=>$('fd').close();
+$('ff').onsubmit=e=>{e.preventDefault();const L=read(),o=eid&&bets[eid];
+ const alt=(l,i)=>{const p=o?.legs[i];return p&&(p.q||0)==(l.q||0)&&(p.e||0)==(l.e||0)},z=o?.zeit&&!$('fdt').value;
+ if(!$('fn').value.trim()||!($('fdt').value||z)||L.some((l,i)=>!alt(l,i)&&(!(l.q>1)||!(l.e>0)))){$('fe').textContent='Bitte Name, Datum und bei jeder Wette Quote über 1 und Einsatz eintragen.';return}
+ const at=z||o&&iso(o.at)==$('fdt').value?o.at:new Date($('fdt').value+'T12:00').getTime(),id=eid||'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ put({id,ref:o?.ref||'',k:o?.k||'',note:o?.note||'',art:$('fa').value,t:$('fn').value.trim(),at,...(z?{zeit:o.zeit}:{}),legs:L.map((l,i)=>{const p=o?.legs[i],same=alt(l,i)&&p.a==l.a,n={...l,q:l.q||p?.q||null,e:l.e||p?.e||null,fee:p&&p.a==l.a?p.fee:feeOf(l.a),st:p?.st||'offen'};if(same&&p.r!=null)n.r=p.r;if(same&&p.k)n.k=p.k;return n})});$('fd').close();toast('Gespeichert')};
+addEventListener('hashchange',()=>go(location.hash.slice(1)));go(location.hash.slice(1));draw();
+// Speicher auf dem Gerät
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+const store=LS.get('vr-data',{bets:{},settings:{}}),subs=[];
+const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]},save=()=>{LS.set('vr-data',store);subs.forEach(f=>f())};
+db={doc:p=>{const[c,i]=split(p);return{set:async v=>{(store[c]??={})[i]=JSON.parse(JSON.stringify(v));save()},delete:async()=>{delete store[c]?.[i];save()}}}};
+const load=()=>{own={};for(const x of Object.values(store.bets||{}))if(x?.id)own[x.id]=x.del?null:norm(x);
+ B=mkB(store.settings?.funde?.list||[]);why=store.settings?.funde?.why||{};arch={};for(const n of['archiv','archiv-lang'])for(const x of store.settings?.[n]?.list||[])arch[x.id]=norm(x);
+ if(store.settings?.main&&!dirty)S={...S,...store.settings.main};mix()};
+subs.push(load);ready=true;load();navigator.storage?.persist?.().catch(()=>{});
+
+// Live-Scan: steht in der angepinnten Nachricht im Chat mit dem eigenen Bot.
+const BOT=LS.get('vr-bot',{});let scan=LS.get('vr-scan',null),err='';
+async function tg(token,method,body){let r;try{r=await fetch(`https://api.telegram.org/bot${token}/${method}`,body instanceof FormData?{method:'POST',body}:{cache:'no-store'})}catch{throw new Error('Telegram ist gerade nicht erreichbar.')}
+ const j=await r.json().catch(()=>({}));if(j.ok)return j.result;throw new Error(r.status==401||r.status==404?'Der Token stimmt nicht mehr. Trag unter „Mehr“ den aktuellen ein.':'Telegram meldet: '+(j.description||r.status))}
+const dn=s=>num(s);
+function parse(t){const P=t.split('\n\n'),duels=[];for(const b of P){const L=b.split('\n'),m=L[0].match(/^(✅|▫️?)\s*(.+) – (.+)$/u);if(!m)continue;
+  const x=(L[2]||'').match(/X ([\d.,]+) · k80 (-?\d+) · X-Abw\. ([+-]?[\d.,]+)/);if(!x)continue;
+  const od=[],warn=[];for(const l of L.slice(3)){const o=l.match(/^(.+): Winamax ([\d.,]+|–) \| (.+?) ([\d.,]+)(?: \((?:netto ([\d.,]+)|Stand ([\d:]+))\))?$/);if(o)od.push({n:o[1],w:dn(o[2]),a:o[3],q:dn(o[4]),net:dn(o[5]||o[4]),st:o[6]||''});else if(/^\s*⚠️/.test(l))warn.push(l.trim())}
+  duels.push({v:m[1]=='✅',a:m[2],b:m[3],g:L[1]||'',x:dn(x[1]),k:+x[2],d:x[3],od,warn})}
+ return{info:P[0].split('\n').slice(1).join(' '),duels}}
+function live(){const now=Date.now(),old=scan?Math.floor((now-scan.at)/6e4):0,h=new Date().getHours();
+ $('when').textContent=scan?`Letzter Scan ${new Date(scan.at).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})} Uhr · ${old<1?'gerade eben':old<60?`vor ${old} Min.`:`vor ${Math.floor(old/60)} Std.`}`:'Live-Scan';
+ const p=scan?parse(scan.text):{info:'',duels:[]},v=p.duels.filter(d=>d.v),top=p.duels[0];
+ $('hero').innerHTML=!BOT.token?'<div><h1>Noch nicht verbunden</h1><p>Verbinde die App einmal mit deinem Telegram-Bot.</p><button class="go" data-t="mehr">Jetzt verbinden</button></div>'
+  :top?`<div><h1>${v.length?`${v.length} ${v.length==1?'Duell':'Duelle'} mit Value`:'Gerade kein Value'}</h1><p>${esc(top.a)} – ${esc(top.b)}<br>X ${f(top.x,2)}</p><button class="go" data-r="1">Aktualisieren</button></div>${shirt(top.k)}`
+  :`<div><h1>${scan?'Keine Duelle':'Noch kein Scan'}</h1><button class="go" data-r="1">Aktualisieren</button></div>`;
+ const stale=scan&&old>25&&h>=9&&h<23;
+ $('info').innerHTML=(err?`<div class="note"><b>${esc(err)}</b></div>`:'')+(stale?'<div class="note"><b>Der Scan ist nicht aktuell</b><br>Prüf, ob dein PC an ist, Chrome läuft und die Automatik eingeschaltet ist.</div>':'')+(p.info?`<p class="m" style="margin-top:14px">${esc(p.info)}</p>`:'');
+ $('dh').hidden=!p.duels.length;
+ $('duels').innerHTML=p.duels.map((d,i)=>`<div class="duel ${d.v?'v':''}"><div><span>${esc(d.a)} – ${esc(d.b)}</span><span>k80: ${d.k}</span></div><p class="m">${esc(d.g)}${d.v?' <span class="tag">Value</span>':''}</p><p>X ${f(d.x,2)} · X-Abw. ${esc(d.d)} %</p>${d.od.length?`<div class="od"><small class="m">Spieler</small><small class="m">Winamax</small><small class="m">Beste externe</small>${d.od.map(o=>`<span>${esc(o.n)}</span><span>${o.w?f(o.w,2):'–'}</span><span>${f(o.q,2)} ${esc(o.a)}${o.net!=o.q?`<br><small class="m">netto ${f(o.net,2)}</small>`:''}${o.st?`<br><small class="m">Stand ${esc(o.st)}</small>`:''}</span>`).join('')}</div>`:''}${d.warn.map(w=>`<p class="m">${esc(w)}</p>`).join('')}<div class="acts"><button data-nx="${i}">X eintragen</button>${d.od.length==2?`<button data-nd="${i}">Ganzes Duell eintragen</button>`:''}</div></div>`).join('')}
+let busy=false;async function pull(say){if(!BOT.token||busy)return live();busy=true;
+ try{const c=await tg(BOT.token,'getChat?chat_id='+encodeURIComponent(BOT.chat)),m=c.pinned_message;err='';
+  if(m?.text?.startsWith('📋')){scan={text:m.text,at:(m.edit_date||m.date)*1000};LS.set('vr-scan',scan);if(say)toast('Aktualisiert')}else err='Im Chat mit deinem Bot ist noch kein Scan angepinnt. Schalte im Scanner die Automatik ein.'}
+ catch(e){err=e.message}busy=false;live()}
+document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.r)return pull(true);const i=d.nx??d.nd;if(i==null)return;const x=parse(scan.text).duels[i],X={n:`X ${x.a} – ${x.b}`,a:'Winamax',q:x.x,e:200},t=x.g.replace(/,[^,]*,[^,]*$/,'');
+ if(d.nx!=null)return form({art:'x',t,at:Date.now(),legs:[X]});
+ const L=x.od.map(o=>o.w>o.net?{n:o.n,a:'Winamax',q:o.w,e:Math.round(1000/o.w)}:{n:o.n,a:o.a,q:o.q,e:Math.round(1000/o.net)});
+ form({art:'duell',t,at:Date.now(),legs:[L[0],{...X,e:Math.round(1000/x.x)},L[1]]})});
+$('tok').value=BOT.token||'';if(BOT.name)$('cs').textContent='Verbunden mit '+BOT.name+'.';
+$('con').onclick=async()=>{const t=($('tok').value.match(/\d+:[\w-]{30,}/)||[])[0];if(!t){$('cs').textContent='Das ist kein vollständiger Token.';return}$('cs').textContent='Verbinde …';
+ try{const c=(await tg(t,'getUpdates')).map(u=>u.message?.chat).filter(c=>c?.type=='private').pop()||(BOT.chat&&{id:BOT.chat,first_name:BOT.name});if(!c)throw new Error('Schreib deinem Bot in Telegram kurz „Hallo“ und tippe dann nochmal auf Verbinden.');
+  Object.assign(BOT,{token:t,chat:c.id,name:c.first_name||'dir'});LS.set('vr-bot',BOT);$('tok').value=t;$('cs').textContent='Verbunden mit '+BOT.name+'.';await pull();go('jetzt')}catch(e){$('cs').textContent=e.message}};
+$('bak').onclick=async()=>{if(!BOT.token){$('bs2').textContent='Verbinde zuerst Telegram.';return}$('bs2').textContent='Schicke …';
+ try{const b=new FormData();b.append('chat_id',BOT.chat);b.append('caption','Sicherung deiner Wetten aus Value-Radar');b.append('document',new Blob([JSON.stringify({vr:1,...store})],{type:'application/json'}),`value-radar-${iso(Date.now())}.json`);await tg(BOT.token,'sendDocument',b);$('bs2').textContent='Die Sicherung liegt jetzt in deinem Telegram-Chat.'}catch(e){$('bs2').textContent=e.message}};
+$('imp').onchange=async()=>{const file=$('imp').files[0];if(!file)return;try{const j=JSON.parse(await file.text());if(j.vr!==1||typeof j.bets!='object'||typeof j.settings!='object')throw 0;
+  if(all().length&&!confirm(`Die ${all().length} Wetten auf diesem Gerät werden durch die Sicherung ersetzt. Weitermachen?`))return;store.bets=j.bets;store.settings=j.settings;dirty=false;save();$('bs2').textContent=`${f(all().length)} Wetten geladen.`}catch{$('bs2').textContent='Das ist keine Sicherung von Value-Radar.'}finally{$('imp').value=''}};
+// Neue Version der App holen, sobald sie wieder geöffnet wird.
+const V='1';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
+live();pull();fresh();setInterval(()=>{if(!document.hidden)pull()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();fresh()}});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}</script></body></html>
