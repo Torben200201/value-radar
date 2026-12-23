@@ -113,5 +113,13 @@ window.Abr = (() => {
     return { spiel: `${r.e.h} – ${r.e.a} ${r.B.stand}`, z: r.e.z, legs, frage: legs.some(l => l && !l.sicher) };
   }
   const namen = (n, P) => { const X = n.match(/^X\s+(.+)$/); return X ? !!paar(X[1], P) : !!finde(n.replace(/\(.*?\)/g, ' ').replace(/(Einw\.?\+?|→|->|Kombi).*$/, '').trim(), P).p; };
-  return { rechne, bericht, finde, verein, teil, de };
+  // X gewonnen heißt gleich viele Tore. Hat der eine getroffen, muss auch die Wette auf den anderen gewonnen sein.
+  // Nur bei schlichten Spielerwetten, ohne Kombi oder Einwechslung+. Ergebnis: Stellen mit falschem „verloren“.
+  function widerspruch(x) {
+    const S = x.legs.map((l, i) => ({ l, i, k: nz(l.n) })), da = n => S.filter(s => s.k === nz(n)), out = new Set();
+    for (const { l } of S) { const m = l.st === 'gewonnen' && l.n.match(/^X\s+(.+)$/), T = m && m[1].split(/\s*[–—]\s*|\s+-\s+/); if (!T || T.length !== 2) continue;
+      for (const [a, b] of [T, [T[1], T[0]]]) if (da(a).some(s => s.l.st === 'gewonnen')) for (const s of da(b)) if (s.l.st === 'verloren') out.add(s.i); }
+    return [...out];
+  }
+  return { widerspruch, rechne, bericht, finde, verein, teil, de };
 })();

@@ -229,6 +229,8 @@ document.addEventListener('click',e=>{const d=e.target.closest('button')?.datase
  if(d.as){const x=bets[d.ai]&&norm(bets[d.ai]),l=x?.legs[+d.al];if(!l)return;const alt=norm(bets[d.ai]);l.st=d.as;delete l.auto;put(x);toast('Eingetragen',()=>put(alt));return}
  if(d.ap){(AB[d.ap]??={}).pause=Date.now()+(bets[d.ap]?.art=='lang'?14:1)*864e5;abSave();draw();return}
  if(d.au){const x=norm(bets[d.au]);x.legs.forEach((l,i)=>{if(!l.auto)return;const a=AB[x.id]??={};a.pause=0;(a.frage??=[]).push([i,'',`Ich hatte „${Abr.de(l.st)}“ eingetragen: ${l.auto}.`]);a.spiel=x.abr?.spiel||'';l.st='offen';l.hand=1;delete l.auto});abSave();put(x);scrollTo(0,0)}});
+// Einmalige Korrektur alter Einträge, bei denen Duell und Spielerwette nicht zusammenpassen.
+setTimeout(()=>{if(!window.Abr||LS.get('vr-fix1',0)||!all().length)return;let n=0;for(const b of all()){if(b.art!='duell'||b.at>Date.UTC(2026,11,23))continue;const i=Abr.widerspruch(b);if(!i.length)continue;const x=norm(b);for(const k of i){x.legs[k].st='gewonnen';delete x.legs[k].r;x.legs[k].auto='X gewonnen und der andere Spieler traf, also traf er auch';n++}x.abr={at:Date.now(),spiel:x.t};put(x)}LS.set('vr-fix1',1);if(n)toast(`${n} alte Teilwetten auf „gewonnen“ korrigiert`)},800);
 setTimeout(abrechnen,1500);setInterval(()=>document.hidden||abrechnen(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(abrechnen.z||0)>3e5){abrechnen.z=Date.now();abrechnen()}});
 let busy=false;async function pull(say){if(!BOT.token||busy)return live();busy=true;
  try{const c=await tg(BOT.token,'getChat?chat_id='+encodeURIComponent(BOT.chat)),m=c.pinned_message;err='';
@@ -272,7 +274,7 @@ $('pf').onchange=async()=>{const F=[...$('pf').files];$('pf').value='';if(!F.len
 $('p1').onclick=()=>{$('pd').close();const x=found.find(b=>b.art=='x'),o=found.filter(b=>b!=x);if(x)x.leg.n='X';queue=[];form(slipForm(x?[o[0],x,...o.slice(1)]:found))};
 $('p2').onclick=()=>{$('pd').close();queue=found.map(b=>slipForm([b]));next()};$('p3').onclick=()=>{$('pd').close();queue=[];next()};
 // Neue Version der App holen, sobald sie wieder geöffnet wird.
-const V='9';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
+const V='10';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
 live();pull();fresh();setInterval(()=>{if(!document.hidden)pull()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();fresh()}});
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>
