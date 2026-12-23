@@ -73,6 +73,7 @@ window.Abr = (() => {
       const kette = []; for (let e = p; e = B.P.find(q => q.id === B.wechsel[e.id]);) { if (kette.includes(e)) break; kette.push(e); }
       if (!kette.length) return frage(`${p.n} traf nicht und wurde ausgewechselt. Den Ersatzmann finde ich nicht.`, 'verloren');
       const t = kette.find(e => e.tore); if (t) return frage(`${p.n} traf nicht, aber sein Ersatzmann ${t.n} traf. Zählt das bei dieser Wette?`);
+      const z = kette[kette.length - 1]; if (z.raus) return frage(`${p.n} traf nicht. Auch Ersatzmann ${z.n} wurde ausgewechselt, dessen Nachfolger finde ich nicht.`, 'verloren');
       return pruef(B, st, `${grund}, Ersatzmann ${kette[0].n} auch nicht`);
     }
     return pruef(B, st, grund);
