@@ -272,7 +272,7 @@ $('pf').onchange=async()=>{const F=[...$('pf').files];$('pf').value='';if(!F.len
 $('p1').onclick=()=>{$('pd').close();const x=found.find(b=>b.art=='x'),o=found.filter(b=>b!=x);if(x)x.leg.n='X';queue=[];form(slipForm(x?[o[0],x,...o.slice(1)]:found))};
 $('p2').onclick=()=>{$('pd').close();queue=found.map(b=>slipForm([b]));next()};$('p3').onclick=()=>{$('pd').close();queue=[];next()};
 // Neue Version der App holen, sobald sie wieder geöffnet wird.
-const V='7';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
+const V='8';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
 live();pull();fresh();setInterval(()=>{if(!document.hidden)pull()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();fresh()}});
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>

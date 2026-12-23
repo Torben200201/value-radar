@@ -106,7 +106,7 @@ window.Abr = (() => {
     const R = []; for (const e of K.filter(e => e.st.completed)) { const j = await hole(`${API}summary?event=${e.id}`); if (!j) return { netz: true }; const B = bericht(j); if (B?.fertig) R.push({ e, B, treffer: x.legs.filter(l => namen(l.n, B.P)).length }); }
     R.sort((a, b) => b.treffer - a.treffer);
     const r = R[0]; if (!r || !nah.length && !r.treffer || R[1] && R[1].treffer === r.treffer && r.treffer) return alt ? alle(R.length > 1 ? 'Mehrere Spiele passen zu dieser Wette.' : 'Dieses Spiel finde ich nicht sicher.') : warte;
-    const legs = x.legs.map(l => { if (l.st !== 'offen') return null; const g = teil(l, r.B); return g.sicher && !(l.q > 1 && l.e > 0) ? { ...g, sicher: false, grund: `Quote oder Einsatz fehlt. ${g.grund}.` } : g; });
+    const legs = x.legs.map(l => { if (l.st !== 'offen') return null; const g = teil(l, r.B); if (g.sicher && x.legs.some(m => m !== l && nz(m.n) === nz(l.n) && m.a === l.a && m.q === l.q)) return { ...g, sicher: false, grund: `Diese Wette steht doppelt drin. Wurde eine davon erstattet? ${g.grund}.` }; return g.sicher && !(l.q > 1 && l.e > 0) ? { ...g, sicher: false, grund: `Quote oder Einsatz fehlt. ${g.grund}.` } : g; });
     // Passt nur ein Verein zum Namen, müssen die Spieler das Spiel bestätigen.
     if (!nah.length && !legs.some(l => l?.sicher)) for (const l of legs) if (l) l.sicher = false;
     return { spiel: `${r.e.h} – ${r.e.a} ${r.B.stand}`, z: r.e.z, legs, frage: legs.some(l => l && !l.sicher) };
