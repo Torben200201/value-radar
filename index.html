@@ -48,6 +48,7 @@ dialog::backdrop{background:#060a26aa}dialog h2{margin:0 0 4px;font-size:30px}
 dialog .go{width:100%;min-height:50px;font-size:17px}
 #toast{position:fixed;left:50%;translate:-50% 0;bottom:84px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;gap:12px;align-items:center;z-index:3;width:max-content;max-width:92%}#toast[hidden],[hidden]{display:none!important}
 #toast button{border:0;text-decoration:underline;padding:0 4px}
+.pu{display:block;font-size:13px;font-weight:500;color:var(--mut);text-align:right}#dn{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fr{border:2px solid var(--link);border-radius:14px;padding:14px;margin:0 0 14px}.fr .leg:first-of-type{border-top:0;margin-top:6px}.fr p{margin:6px 0}.fr .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fr .acts button{min-height:44px;flex:1 1 90px}.fr [data-tipp]{border:2px solid var(--link);font-weight:600}#nav button{position:relative}.zahl{position:absolute;top:6px;left:calc(50% + 8px);background:var(--bad);color:var(--bg);border-radius:10px;min-width:20px;padding:0 5px;font-size:13px;line-height:20px;font-weight:600}
 .sum{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 14px}.sum th,.sum td{text-align:right;padding:10px 0 10px 8px;border-bottom:1px solid var(--line)}.sum th{font-weight:500;color:var(--mut);font-size:14px}.sum th:first-child,.sum td:first-child{text-align:left;padding-left:0}.sum tr:last-child td{font-weight:600}.leg{border-top:1px solid var(--line);margin-top:14px}#stats .n{font-size:24px;white-space:nowrap}details.bet summary{cursor:pointer;min-height:44px}.bet{padding:14px 0;border-bottom:1px solid var(--line)}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts button{padding:0 12px;font-size:15px}
 </style></head><body>
@@ -56,7 +57,7 @@ dialog .go{width:100%;min-height:50px;font-size:17px}
 <div class="w"><div id="info"></div><h2 id="dh">Torschützen-Duelle</h2><div id="duels"></div></div></section>
 
 <section id="p-langzeit" hidden><div class="w"><h1 class="head">Langzeitwetten</h1><p class="m" id="cnt"></p>
-<input type="search" id="q" placeholder="Team oder Liga suchen" aria-label="Team oder Liga suchen">
+<input type="search" id="q" placeholder="Team oder Liga suchen" aria-label="Team oder Liga suchen"><p class="m">Puffer: So viele Prozentpunkte darf die Chance zu hoch geschätzt sein, bevor du Verlust machst.</p>
 <div class="scroll" id="filt"></div><div id="list"></div></div></section>
 
 <section id="p-wetten" hidden><div class="w"><h1 class="head">Abrechnung</h1><div id="frag"></div><div class="stats" id="stats"></div><table class="sum"><thead><tr><th>Abgerechnet</th><th>Einsatz</th><th>Rückfluss</th><th>Gewinn</th><th>Rendite</th></tr></thead><tbody id="sum"></tbody></table><h2 style="margin-top:26px">Ganzes Duell im Detail</h2><table class="sum"><thead><tr><th>Teilwette</th><th>Einsatz</th><th>Rückfluss</th><th>Gewinn</th><th>Rendite</th></tr></thead><tbody id="sum2"></tbody></table><div id="wert" style="margin-bottom:26px"></div><div id="limit"></div><div class="acts"><button class="go" id="add">Wette eintragen</button><button class="go" id="pic">Aus Bild eintragen</button></div><input type="file" id="pf" accept="image/*" multiple hidden aria-label="Bilder von Wettscheinen auswählen"><p class="m" id="ps" role="status" style="margin-top:10px"></p><div id="autol"></div><div id="clump"></div><label for="bs" style="margin-top:16px;display:block">Wetten suchen<input type="search" id="bs" placeholder="Team, Spieler oder Anbieter"></label><div class="scroll" id="bfilt"></div><div id="bets"></div><p class="m" id="save" style="margin-top:14px"></p></div></section>
@@ -80,7 +81,7 @@ dialog .go{width:100%;min-height:50px;font-size:17px}
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0},f=(v,d=0)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),eur=v=>f(v,v%1?2:0)+' €',sg=v=>(v>0?'+':v<0?'−':'')+f(Math.abs(v));
 // Wette, Liga, Anbieter, Quote, Modell %, EV %, Klumpen, wacklig
-const mkB=L=>L.map(([t,l,a,q,p,ev,k,r])=>{const fee=a=='Betano'?.947:1;return{id:(t+'-'+a).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase(),t,l,a,q,p,ev,k,r,fee,pp:(1+ev/100)/(q*fee)}});let B=[],lzAt='22.12.2026, vormittags';
+const mkB=L=>L.map(([t,l,a,q,p,ev,k,r])=>{const fee=a=='Betano'?.947:1;return{id:(t+'-'+a).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase(),t,l,a,q,p,ev,k,r,fee,pp:(1+ev/100)/(q*fee),pu:p-100/(q*fee)}}).sort((a,b)=>(a.r?1:0)-(b.r?1:0)||b.pu-a.pu);let B=[],lzAt='22.12.2026, vormittags';
 let why={};
 const ART={duell:'Ganzes Duell',x:'X allein',lang:'Langzeit'},ST=['offen','gewonnen','verloren','storno'],BOOK=['Winamax','Betano','Merkur','bet365','Andere'],feeOf=a=>a=='Betano'?.947:1;
 const sgr=v=>Math.abs(v)>=1000?sg2(Math.round(v)).replace(/,00$/,''):sg2(v);
@@ -92,11 +93,11 @@ let bf='',eid=null;
 let S={thr:50,risky:false,bank:1000,lim:0},arch={},parts={},suche='',mehr=50,own={},bets={},opened=new Set(),db=null,cur=null,fil='Alle',tab='jetzt',gone=null,timer,ready=false,dirty=false;
 const stake=(b,q)=>{const o=q*b.fee,e=b.pp*o-1;if(e<=0||o<=1)return 0;return Math.max(1,Math.round(S.bank*Math.min(e/(o-1)/4,.02)*(b.r?.5:1)))};
 const all=()=>Object.values(bets).sort((a,b)=>b.at-a.at),played=b=>all().some(x=>x.ref==b.id);
-const row=b=>`<button class="row" data-b="${b.id}"><b>${esc(b.t)}</b><span class="n">+${b.ev} %</span><span class="m">${esc(b.l)} · ${esc(b.a)} ${f(b.q,2)} ${b.r?'<span class="tag">wacklig</span>':''} ${played(b)?'<span class="tag">gespielt</span>':''}</span></button>`;
+const row=b=>`<button class="row" data-b="${b.id}"><b>${esc(b.t)}</b><span class="n">+${b.ev} %<small class="pu">Puffer ${f(b.pu,1)}</small></span><span class="m">${esc(b.l)} · ${esc(b.a)} ${f(b.q,2)} ${b.r?'<span class="tag">wacklig</span>':''} ${played(b)?'<span class="tag">gespielt</span>':''}</span></button>`;
 const shirt=n=>`<svg viewBox="0 0 300 300" role="img" aria-label="Trikot mit der Nummer ${n}, dem k80-Wert des besten Duells"><path d="M100 22 52 42 6 118l46 30 20-26v160q78 14 156 0V122l20 26 46-30-46-76-48-20q-50 30-100 0Z" fill="#fff"/><path d="M52 42 6 118l46 30 20-26ZM248 42l46 76-46 30-20-26Z" fill="#dce2ff"/><path d="M190 27v262q20-2 38-7V122l20-80-48-20Z" fill="#eceffe"/><path d="M100 22q50 30 100 0l-9-5q-41 21-82 0Z" fill="#d7ff3e"/><path d="m13 107 47 30-8 11-46-30ZM287 107l-47 30 8 11 46-30Z" fill="#d7ff3e"/><text x="150" y="88" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="29" fill="#0c1233">k80</text><text x="150" y="232" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${String(n).length>2?118:158}" fill="#0c1233">${n}</text></svg>`;
 function draw(){
  const z=$('q').value.toLowerCase(),L=B.filter(b=>(fil=='Alle'||(fil=='Ohne wacklige'?!b.r:b.a==fil))&&(b.t+' '+b.l).toLowerCase().includes(z));
- $('cnt').textContent=`${L.length} von ${B.length} Wetten ab 15 % EV, Scan vom ${lzAt}`;
+ $('cnt').textContent=`${L.length} von ${B.length} Wetten ab 15 % EV, größter Puffer zuerst. Scan vom ${lzAt}`;
  $('list').innerHTML=L.map(row).join('')||(B.length?'<p class="note">Nichts gefunden. Ändere Suche oder Filter.</p>':'<p class="note">Gerade keine Langzeit-Funde. Der Scan läuft täglich um 9 und um 15 Uhr.</p>');
  $('filt').innerHTML=['Alle','Ohne wacklige','Winamax','Betano','Merkur'].map(x=>`<button data-f="${x}" aria-pressed="${x==fil}">${x}</button>`).join('');
  const A=all(),sum=(a,g)=>a.reduce((s,x)=>s+g(x),0),op=A.filter(isOpen),done=A.filter(x=>!isOpen(x)),win=a=>sum(a,back)-sum(a,ein);
@@ -121,7 +122,7 @@ function draw(){
 function go(t){tab=['jetzt','langzeit','wetten','mehr'].includes(t)?t:'jetzt';for(const s of document.querySelectorAll('section'))s.hidden=s.id!='p-'+tab;
  setTimeout(()=>abDraw());$('nav').innerHTML=[['jetzt','Jetzt','M13 2 4 14h7l-1 8 9-12h-7z'],['langzeit','Langzeit','M7 4h10v5a5 5 0 0 1-10 0zM12 14v6M8 20h8M7 6H3q0 5 5 5M17 6h4q0 5-5 5'],['wetten','Abrechnung','M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6'],['mehr','Mehr','M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 .01 0M8 14.500a2.5 2.500 0 1 0 .01 0']].map(x=>`<button data-t="${x[0]}" ${x[0]==tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x[2]}"/></svg>${x[1]}</button>`).join('');scrollTo(0,0)}
 function calc(){const q=num($('dq').value),e=num($('de').value),ev=(cur.pp*q*cur.fee-1)*100;
- $('dn').innerHTML=[['Vorteil (EV)',sg(Math.round(ev))+' %'],['Modell',f(cur.p,1)+' %'],['Mindestquote',f(Math.ceil(100/(cur.pp*cur.fee))/100,2)]].map(x=>`<div><span class="n">${x[1]}</span><small>${x[0]}</small></div>`).join('');
+ $('dn').innerHTML=[['Vorteil (EV)',sg(Math.round(ev))+' %'],['Modell',f(cur.p,1)+' %'],['Puffer',f(cur.p-100/(q*cur.fee||1),1)],['Mindestquote',f(Math.ceil(100/(cur.pp*cur.fee))/100,2)]].map(x=>`<div><span class="n">${x[1]}</span><small>${x[0]}</small></div>`).join('');
  const s=stake(cur,q);$('dc').textContent=ev<=0?'Zu dieser Quote lohnt sich die Wette laut Modell nicht mehr.':`Vorschlag: ${eur(s)}. Bei Gewinn kommen ${f(e*q*cur.fee,2)} € zurück${cur.fee<1?', Betano-Abzug eingerechnet':''}. Laut Modell verlierst du sie in ${f(100-cur.p,1)} % der Fälle.`;$('dgo').disabled=!(q>1&&e>0);$('dgo').style.opacity=q>1&&e>0?1:.45}
 function open(id,q,e){cur=B.find(b=>b.id==id);if(!cur)return;$('dt').textContent=cur.t;$('ds').textContent=`${cur.l} · ${cur.a} ${f(cur.q,2)} · Scan vom ${lzAt}`;$('dw').hidden=!cur.k;$('dw').textContent=why[cur.k]||'';$('dq').value=q??f(cur.q,2);$('de').value=e??stake(cur,cur.q);calc();if(!$('dlg').open)$('dlg').showModal()}
 function toast(t,undo){$('toast').firstChild.textContent=t;$('toast').lastChild.hidden=!undo;gone=undo;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
@@ -170,7 +171,7 @@ async function tg(token,method,body){let r;try{r=await fetch(`https://api.telegr
 const dn=s=>num(s);
 // Langzeitliste aus der angepinnten Nachricht. Gibt es noch keine, bleibt die Liste aus der Sicherung.
 function lzParse(t){const L=(t||'').split('\n\n').find(b=>b.startsWith('🏆 LANGZEIT'))?.split('\n');if(!L)return null;const list=[];
- for(const l of L.slice(2)){const m=l.match(/^(🔹|⚠️?)\s*(.+) \| (.+) \| (.+) ([\d.,]+) \| ([\d.,]+) % \| \+([\d.]+) %$/u);if(m)list.push([m[2],m[3],m[4],num(m[5].replace(/\.(?=\d{3})/g,'')),num(m[6]),num(m[7].replace(/\./g,'')),'',m[1]!='🔹'?1:0])}
+ for(const l of L.slice(2)){const m=l.match(/^(🔹|⚠️?)\s*(.+) \| (.+) \| (.+) ([\d.,]+) \| ([\d.,]+) % \| \+([\d.]+) %(?: \| Puffer [\d.,]+)?$/u);if(m)list.push([m[2],m[3],m[4],num(m[5].replace(/\.(?=\d{3})/g,'')),num(m[6]),num(m[7].replace(/\./g,'')),'',m[1]!='🔹'?1:0])}
  return{at:L[0].replace(/^.*LANGZEIT · /,''),list}}
 // Chance jeder offenen Wette, vom Langzeit-Scan berechnet. Fehlt sie, zählt die eigene Schätzung aus der Tabelle.
 function wertParse(t){const L=(t||'').split('\n\n').find(b=>b.startsWith('💼'))?.split('\n');if(!L)return null;const p={};for(const x of (L[1]||'').split(' ')){const m=x.match(/^([\w-]+)=(\d+)$/);if(m)p[m[1]]=Math.min(1,+m[2]/1000)}return{at:+(L[0].match(/· (\d+)$/)||[])[1]||0,p}}
@@ -274,7 +275,7 @@ $('pf').onchange=async()=>{const F=[...$('pf').files];$('pf').value='';if(!F.len
 $('p1').onclick=()=>{$('pd').close();const x=found.find(b=>b.art=='x'),o=found.filter(b=>b!=x);if(x)x.leg.n='X';queue=[];form(slipForm(x?[o[0],x,...o.slice(1)]:found))};
 $('p2').onclick=()=>{$('pd').close();queue=found.map(b=>slipForm([b]));next()};$('p3').onclick=()=>{$('pd').close();queue=[];next()};
 // Neue Version der App holen, sobald sie wieder geöffnet wird.
-const V='11';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
+const V='12';async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!=V&&!document.querySelector('dialog[open]')&&sessionStorage.vr!=v){sessionStorage.vr=v;location.reload()}}catch{}}
 live();pull();fresh();setInterval(()=>{if(!document.hidden)pull()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();fresh()}});
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>
