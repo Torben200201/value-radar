@@ -107,19 +107,13 @@ window.Abr = (() => {
     const R = []; for (const e of K.filter(e => e.st.completed)) { const j = await hole(`${API}summary?event=${e.id}`); if (!j) return { netz: true }; const B = bericht(j); if (B?.fertig) R.push({ e, B, treffer: x.legs.filter(l => namen(l.n, B.P)).length }); }
     R.sort((a, b) => b.treffer - a.treffer);
     const r = R[0]; if (!r || !nah.length && !r.treffer || R[1] && R[1].treffer === r.treffer && r.treffer) return alt ? alle(R.length > 1 ? 'Mehrere Spiele passen zu dieser Wette.' : 'Dieses Spiel finde ich nicht sicher.') : warte;
-    const legs = x.legs.map(l => { if (l.st !== 'offen') return null; const g = teil(l, r.B); if (g.sicher && x.legs.some(m => m !== l && nz(m.n) === nz(l.n) && m.a === l.a && m.q === l.q)) return { ...g, sicher: false, grund: `Diese Wette steht doppelt drin. Wurde eine davon erstattet? ${g.grund}.` }; return g.sicher && !(l.q > 1 && l.e > 0) ? { ...g, sicher: false, grund: `Quote oder Einsatz fehlt. ${g.grund}.` } : g; });
+    const legs = x.legs.map(l => { if (l.st !== 'offen') return null; const g = teil(l, r.B); if (g.sicher && g.st === 'gewonnen' && !/^X\s/.test(l.n) && beide(l, x, r.B)) return { ...g, sicher: false, grund: `Beide Duell-Spieler trafen gleich oft, X hat also gewonnen. So ein Fall wurde bei dir schon einmal mit 0 abgerechnet. ${g.grund}.` }; if (g.sicher && x.legs.some(m => m !== l && nz(m.n) === nz(l.n) && m.a === l.a && m.q === l.q)) return { ...g, sicher: false, grund: `Diese Wette steht doppelt drin. Wurde eine davon erstattet? ${g.grund}.` }; return g.sicher && !(l.q > 1 && l.e > 0) ? { ...g, sicher: false, grund: `Quote oder Einsatz fehlt. ${g.grund}.` } : g; });
     // Passt nur ein Verein zum Namen, müssen die Spieler das Spiel bestätigen.
     if (!nah.length && !legs.some(l => l?.sicher)) for (const l of legs) if (l) l.sicher = false;
     return { spiel: `${r.e.h} – ${r.e.a} ${r.B.stand}`, z: r.e.z, legs, frage: legs.some(l => l && !l.sicher) };
   }
+  // Steht der Spieler in einem Duell derselben Wette, das mit Toren auf beiden Seiten unentschieden ausging?
+  const beide = (l, x, B) => { const p = finde(l.n.replace(/\(.*?\)/g, ' ').replace(/(Einw\.?\+?|→|->).*$/, '').trim(), B.P).p; return x.legs.some(m => { const X = m.n.match(/^X\s+(.+)$/), g = X && paar(X[1], B.P); return g && g.some(y => y.p === p) && g[0].p.tore === g[1].p.tore && g[0].p.tore > 0; }); };
   const namen = (n, P) => { const X = n.match(/^X\s+(.+)$/); return X ? !!paar(X[1], P) : !!finde(n.replace(/\(.*?\)/g, ' ').replace(/(Einw\.?\+?|→|->|Kombi).*$/, '').trim(), P).p; };
-  // X gewonnen heißt gleich viele Tore. Hat der eine getroffen, muss auch die Wette auf den anderen gewonnen sein.
-  // Nur bei schlichten Spielerwetten, ohne Kombi oder Einwechslung+. Ergebnis: Stellen mit falschem „verloren“.
-  function widerspruch(x) {
-    const S = x.legs.map((l, i) => ({ l, i, k: nz(l.n) })), da = n => S.filter(s => s.k === nz(n)), out = new Set();
-    for (const { l } of S) { const m = l.st === 'gewonnen' && l.n.match(/^X\s+(.+)$/), T = m && m[1].split(/\s*[–—]\s*|\s+-\s+/); if (!T || T.length !== 2) continue;
-      for (const [a, b] of [T, [T[1], T[0]]]) if (da(a).some(s => s.l.st === 'gewonnen')) for (const s of da(b)) if (s.l.st === 'verloren') out.add(s.i); }
-    return [...out];
-  }
-  return { widerspruch, rechne, bericht, finde, verein, teil, de };
+  return { rechne, bericht, finde, verein, teil, de };
 })();
