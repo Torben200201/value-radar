@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Value-Radar",
+  "version": "0.9.0",
+  "description": "Scannt Torschützen-Duelle und schickt Value-Alarme über deinen eigenen Telegram-Bot.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "activeTab", "scripting", "alarms"],
+  "host_permissions": ["https://api.telegram.org/*", "https://www.winamax.de/*", "https://www.betano.de/*", "https://sports2.merkurbets.de/*", "https://oddspedia.com/*", "https://site.api.espn.com/*"]
+}

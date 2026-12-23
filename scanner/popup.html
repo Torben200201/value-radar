@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Value-Radar</title><style>
+body{width:330px;margin:0;font:15px/1.4 system-ui,sans-serif;color:#0c1233;background:#fff}
+header{background:#1d3be0;color:#fff;padding:14px 16px;font-size:20px;font-weight:700}
+main{padding:4px 16px 16px}h2{font-size:16px;margin:16px 0 4px}p{margin:4px 0;color:#555c7d;font-size:13px}
+input{width:100%;box-sizing:border-box;height:40px;border:1px solid #555c7d;border-radius:8px;padding:0 10px;font:inherit}
+button{width:100%;min-height:42px;margin-top:8px;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;background:#d7ff3e;color:#0c1233}
+button.alt{background:#eef0fd}button:disabled{opacity:.5}[role=status]{color:#0c1233;font-weight:600;overflow-wrap:anywhere}
+ul{margin:4px 0;padding-left:18px;font-size:13px}</style></head><body><header>Value-Radar</header><main>
+<h2>1. Telegram verbinden</h2><label for="token">Token vom BotFather</label>
+<input id="token" type="password" autocomplete="off" spellcheck="false">
+<p>Bleibt in diesem Chrome und geht nur an Telegram.</p>
+<button id="test">Verbinden und Testnachricht schicken</button><p id="tstat" role="status"></p>
+<h2>2. Torschützen-Scan</h2><p>Alle 15 Minuten von 9 bis 23 Uhr, solange Chrome läuft. Dafür gehen kurz Tabs im Hintergrund auf. Den aktuellen Stand siehst du in Telegram in der angepinnten Nachricht.</p>
+<button id="on"></button><button id="now" class="alt">Jetzt einmal scannen</button><p id="sstat" role="status"></p><ul id="top"></ul>
+<h2>3. Langzeit-Scan</h2><p>Jeden Tag um 9 und um 15 Uhr, solange die Automatik an ist. Einmal pro Woche rechnet er dabei auch deine übrigen offenen Wetten neu (Champions League, Handball, Spielerwetten). War der Computer aus, wird der Scan nachgeholt. Der erste dauert etwa eine Dreiviertelstunde, die späteren deutlich kürzer.</p><button id="lang" class="alt">Langzeit jetzt scannen</button><p id="lstat" role="status"></p>
+<h2>4. bet365 dazunehmen</h2><p>Öffne bei bet365 selbst die Torschützen-Quoten (Anmelden ist nicht nötig), klapp die Spiele auf und klick dann hier. Gelesen wird nur diese offene Seite.</p>
+<button id="b3" class="alt">bet365-Quoten übernehmen</button><p id="b3stat" role="status"></p>
+<h2>5. Weitere Skripte sichern</h2><p>Öffne im aktuellen Tab die Seite, von der ich noch Skripte brauche, und klick hier.</p>
+<button id="exp" class="alt">Skripte dieser Seite speichern</button><p id="estat" role="status"></p>
+</main><script type="module" src="popup.js"></script></body></html>
