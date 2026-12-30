@@ -104,15 +104,20 @@ export function evaluate(game, src) {
 
 export const isValue = d => d.k80 > MIN_K80 && d.xAbw > 0;
 
-// Siegwetten: je Ausgang die beste Quote (Betano nach Abzug). kosten: Einsatz für 1000 € Rückzahlung, egal wie das Spiel ausgeht.
+// Dasselbe Spiel in einer anderen Liste. Beide Teams und die Anstoßzeit müssen passen, ein falsches Spiel ergäbe einen Gewinn, den es nicht gibt.
 const klasse = t => { const p = plain(t); return /\b(frauen|women|femenino|w)\b/.test(p) ? 'w' : (p.match(/\bu ?(\d\d)\b/) || [])[1] || (/\b(ii|b)\b/.test(p) ? '2' : ''); };
-export function spiele(wx, bt) {
-  const out = [];
+export function gleiches(w, liste) {
+  const nah = liste.filter(e => Math.abs(e.ts / 1000 - w.ts) <= 900 && klasse(e.n) === klasse(w.t)), n = matchGame(w.t, nah.map(e => e.n));
+  return n ? nah.find(e => e.n === n) : null;
+}
+// Siegwetten: je Ausgang die beste Quote (Betano nach Abzug). kosten: Einsatz für 1000 € Rückzahlung, egal wie das Spiel ausgeht.
+// wx: [{ t, ts, q }], bt: [{ n, ts, q }], op: { Spiel: { Anbieter: [1, X, 2] } }
+export function spiele(wx, bt, op = {}) {
+  const out = [], mit = bt.filter(e => e.q);
   for (const w of wx) {
-    // Beide Teams und die Anstoßzeit müssen passen, ein falsches Spiel ergäbe einen Gewinn, den es nicht gibt.
-    const nah = bt.filter(e => e.q && Math.abs(e.ts / 1000 - w.ts) <= 900 && klasse(e.n) === klasse(w.t)), n = matchGame(w.t, nah.map(e => e.n)), e = n && nah.find(x => x.n === n);
-    if (!e) continue;
-    const l = w.q.map((q, i) => { const b = e.q[i]; return q >= b * BETANO_NETTO ? { a: 'Winamax', q, net: q } : { a: 'Betano', q: b, net: b * BETANO_NETTO }; });
+    const b = gleiches(w, mit)?.q, Q = [['Winamax', w.q, 1], ...(b ? [['Betano', b, BETANO_NETTO]] : []), ...Object.entries(op[w.t] || {}).map(([a, q]) => [a, q, 1])];
+    if (Q.length < 2) continue;
+    const l = [0, 1, 2].map(i => Q.map(([a, q, f]) => ({ a, q: q[i], net: q[i] * f })).sort((x, y) => y.net - x.net)[0]);
     const kosten = l.reduce((s, x) => s + 1000 / x.net, 0);
     if (kosten > 850) out.push({ t: w.t, ts: w.ts, l, kosten }); // Noch billiger gibt es nicht, dann passt etwas nicht zusammen.
   }

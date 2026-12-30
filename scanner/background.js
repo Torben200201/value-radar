@@ -1,13 +1,15 @@
 import { telegram } from './telegram.js';
-import { evaluate, findEvent, matchGame, isValue, MIN_K80, spiele } from './logic.js';
+import { evaluate, findEvent, matchGame, isValue, MIN_K80, spiele, gleiches } from './logic.js';
 import { mk, MERKUR_START } from './merkur.js';
-import { winamax, betano, LEAGUES } from './collect.js';
+import { winamax, betano, oddspedia, LEAGUES } from './collect.js';
 import * as LZ from './langzeit.js';
 import { zaehle, fasse, ligaVon, kennt, lies } from './wert.js';
 import { liesWoche, rechne, zuordnen } from './woche.js';
 
 const HOURS = 20;             // nur Spiele der nächsten 20 Stunden
 const SIEG_H = 48;            // Siegwetten der nächsten 48 Stunden vergleichen
+const OPS_MAX = 40;           // höchstens so viele Spiele je Scan bei Oddspedia nachfragen
+const OPS_FRESH = 45 * 6e4;   // Quoten von dort höchstens so lange verwenden
 const FULL_EVERY = 2 * 36e5;  // alle Spiele nur alle 2 Stunden durchsehen, sonst nur die mit Duellen
 const FROM = 9, TO = 23;      // nachts Pause
 const MERKUR_MAX = 4 * 6e4;   // höchstens 4 Minuten je Scan bei Merkur, der Rest folgt beim nächsten
@@ -232,6 +234,58 @@ async function merkur(games, tabs) {
 }
 const slug = h => decodeURIComponent(h.split('/')[7] || h.split('/').pop() || '');
 
+// Merkur und bet365 für die Siegwetten, beide nur aus dem Quotenvergleich von Oddspedia.
+// Lehnt Oddspedia ab oder bremst, pausiert nur dieser Teil, der übrige Scan läuft weiter.
+const OPS_ANBIETER = [['Merkur', /merkur/i], ['bet365', /bet ?365/i]];
+async function opSieg(wx, bt, tabs) {
+  let { ops = {} } = await local.get('ops');
+  const now = Date.now(), nur = o => Object.fromEntries(OPS_ANBIETER.flatMap(([a, rx]) => { const k = Object.keys(o).find(n => rx.test(n)); return k ? [[a, o[k]]] : []; }));
+  const frisch = () => Object.fromEntries(wx.flatMap(w => { const e = ops.q?.[`${w.t}|${w.ts}`]; return e && Date.now() - e.at < OPS_FRESH ? [[w.t, nur(e.o)]] : []; }));
+  let note = '';
+  try {
+    if (ops.pause > now) note = `Oddspedia pausiert bis ${hm(ops.pause)} (${ops.fail})`;
+    else if (langRunning) note = 'Oddspedia ist gerade mit dem Langzeit-Scan beschäftigt';
+    else {
+      const tab = await openTab('https://oddspedia.com/de/fussball'), q = '&language=de&geoCode=DE';
+      tabs.push(tab);
+      const hol = async urls => { const out = {}; for (const g of chunk(urls, 5)) { const r = await run(tab, 'Oddspedia', oddspedia, [g]); Object.assign(out, r.res); if (r.brake) throw Object.assign(new Error('bremst'), { out, kurz: true }); await wait(OP_PACE); } return out; };
+      if (!ops.liste || now - ops.at > FULL_EVERY) {
+        await status('Spielliste bei Oddspedia …');
+        const iso = t => new Date(t).toISOString().slice(0, 19) + 'Z', von = iso(now), bis = iso(now + SIEG_H * 36e5);
+        const lu = (sport, p) => `/api/v1/getMatchList?excludeSpecialStatus=0&sortBy=default&perPageDefault=100&startDate=${von}&endDate=${bis}&status=all&sport=${sport}&popularLeaguesOnly=0&page=${p}&perPage=100${q}`;
+        let L = [];
+        for (const sport of ['fussball', 'football']) {
+          const u = lu(sport, 1), e = (await hol([u]))[u];
+          if (!e?.m.length) continue;
+          L = e.m;
+          const mehr = Array.from({ length: Math.min(e.pages, 12) - 1 }, (_, i) => lu(sport, i + 2));
+          for (const x of Object.values(await hol(mehr))) L.push(...x.m);
+          break;
+        }
+        if (!L.length) throw new Error('Spielliste leer');
+        ops.liste = L.map(m => ({ id: m.id, n: m.n, ts: +new Date(String(m.md).replace(' ', 'T').replace(/\+00$/, 'Z')) })).filter(m => m.ts);
+        ops.at = now;
+      }
+      // Zuerst die günstigsten Spiele auffrischen, danach die, die noch keine Quote haben.
+      const rang = new Map(spiele(wx, bt, frisch()).map((s, i) => [s.t, i])), alt = w => now - (ops.q?.[`${w.t}|${w.ts}`]?.at || 0);
+      const paare = wx.map(w => [w, gleiches(w, ops.liste)]).filter(p => p[1]).sort((a, b) => (rang.get(a[0].t) ?? 999) - (rang.get(b[0].t) ?? 999));
+      const oben = paare.slice(0, OPS_MAX / 2), rest = paare.slice(OPS_MAX / 2).filter(p => alt(p[0]) > 25 * 6e4).sort((a, b) => alt(b[0]) - alt(a[0]));
+      const want = [...oben, ...rest].slice(0, OPS_MAX), ou = m => `/api/v1/getMatchOdds?matchId=${m.id}&oddGroupId=1&geoState=&bookmakerGeoCode=DE&bookmakerGeoState=&wettsteuer=0&inplay=0${q}`;
+      await status(`Merkur und bet365 über Oddspedia, ${want.length} Spiele …`);
+      let r, brems;
+      try { r = await hol(want.map(p => ou(p[1]))); } catch (e) { if (!e.kurz) throw e; r = e.out; brems = e; }
+      ops.q = Object.fromEntries(Object.entries(ops.q || {}).filter(([, v]) => now - v.at < OPS_FRESH));
+      for (const [w, m] of want) { const o = r[ou(m)]; if (o) ops.q[`${w.t}|${w.ts}`] = { at: Date.now(), o }; }
+      if (brems) throw brems;
+      note = `${paare.length} Spiele bei Oddspedia`;
+    }
+  } catch (e) { ops.pause = Date.now() + (e.kurz ? 30 * 6e4 : FULL_EVERY); ops.fail = e.message.replace('Oddspedia ', ''); note = e.message.startsWith('Oddspedia') ? e.message : `Oddspedia: ${e.message}`; }
+  await local.set({ ops });
+  const op = frisch(), alle = [...new Set(Object.values(ops.q || {}).flatMap(e => Object.keys(e.o)))], z = OPS_ANBIETER.map(([a]) => [a, Object.values(op).filter(o => o[a]).length]);
+  const fehlt = alle.length ? z.filter(x => !x[1]).map(x => x[0]) : [];
+  return { op, note: `${z.filter(x => x[1]).map(([a, n]) => `, ${n} bei ${a}`).join('')}, ${note}${fehlt.length ? `. Ohne ${fehlt.join(' und ')}, Oddspedia zeigt nur: ${alle.slice(0, 12).join(', ')}` : ''}` };
+}
+
 let running = false;
 async function scan() {
   if (running) return;
@@ -295,10 +349,12 @@ async function scan() {
     }
     // Siegwetten vergleichen. Klappt das nicht, bleibt der Duell-Scan trotzdem gültig.
     try {
-      if (!parts) await ligen();
-      const { sieg: wx, n } = await run(wTab, 'Winamax', winamax, ['sieg', SIEG_H]), bt = [...new Map(parts.flatMap(p => p.events).map(e => [e.u, e])).values()];
-      sieg = spiele(wx, bt);
-      sNote = `. Siegwetten: ${sieg.length} Spiele verglichen (${wx.length} bei Winamax, ${bt.filter(e => e.q).length} bei Betano)`;
+      let bFehler = '';
+      if (!parts) await ligen().catch(e => { if (e instanceof Stop) throw e; bFehler = `. ${e.message}`; });
+      const { sieg: wx, n } = await run(wTab, 'Winamax', winamax, ['sieg', SIEG_H]), bt = [...new Map((parts || []).flatMap(p => p.events).map(e => [e.u, e])).values()];
+      const o = wx.length ? await opSieg(wx, bt, tabs) : { op: {}, note: '' };
+      sieg = spiele(wx, bt, o.op);
+      sNote = `. Siegwetten: ${sieg.length} Spiele verglichen (${wx.length} bei Winamax, ${bt.filter(e => e.q).length} bei Betano${o.note})${bFehler}`;
       // Heißt die Wette anders als erwartet, steht es hier, statt still zu fehlen.
       if (n && !wx.length) sNote += `. Winamax-Siegquoten nicht erkannt (${n} Spiele)`;
       if (bt.length && !bt.some(e => e.q)) sNote += `. Betano-Siegquoten nicht erkannt, vorhanden: ${[...new Set(bt.flatMap(e => e.m))].slice(0, 4).join(', ') || 'keine Wetten in der Übersicht'}`;

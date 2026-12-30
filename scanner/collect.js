@@ -113,6 +113,33 @@ export async function betano(leagues, urls, hours) {
   } catch (e) { return e.stop ? { stop: e.stop } : { error: String(e.message || e) }; }
 }
 
+// Oddspedia: Spielliste und Siegquoten je Anbieter. Bremst die Seite, kommt zurück, was schon da ist.
+export async function oddspedia(urls) {
+  const res = {}, q = urls.slice();
+  let brake = false, stop = 0, errors = 0;
+  await Promise.all([0, 1, 2].map(async () => {
+    while (q.length && !brake && !stop) {
+      const u = q.shift();
+      try {
+        const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+        if (r.status === 429) { brake = true; break; }
+        if (r.status === 403) { stop = 403; break; }
+        if (!r.ok) { errors++; continue; }
+        const d = (await r.json()).data || {};
+        if (/getMatchList/.test(u)) { res[u] = { pages: +d.total_pages || 1, m: (d.matchList || []).filter(m => !m.inplay).map(m => ({ id: m.id, n: `${m.ht} - ${m.at}`, md: m.md })) }; continue; }
+        const mk = (d.prematch || []).find(m => m.id == 1), per = (mk?.periods || []).find(p => Array.isArray(p.odds)), mitte = mk?.oddsnames?.length === 3 ? String(mk.oddsnames[1]) : 'X', out = {};
+        // Nur Dreiwege-Wetten mit dem Unentschieden in der Mitte.
+        if (/^(x|unentschieden|remis|draw)$/i.test(mitte.trim())) for (const o of per?.odds || []) {
+          const v = [+o.o1, +o.o2, +o.o3];
+          if (o.bookie_name && v.every(x => x > 1) && [undefined, null, 1, 3].includes(o.status)) out[o.bookie_name] = v;
+        }
+        res[u] = out;
+      } catch { errors++; }
+    }
+  }));
+  return stop ? { stop } : { res, brake, errors };
+}
+
 export const LEAGUES = ['deutschland/bundesliga/216', 'deutschland/2-bundesliga/217', 'england/premier-league/1', 'england/championship/2',
   'spanien/laliga/5', 'italien/serie-a/1635', 'italien/serie-b/10210', 'frankreich/ligue-1/215', 'frankreich/ligue-2/10467',
   'turkei/super-lig/17093', 'portugal/primeira-liga/17083', 'niederlande/eredivisie/17067', 'osterreich/bundesliga/16823',
