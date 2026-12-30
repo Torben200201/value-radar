@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Value-Radar",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Scannt Torschützen-Duelle und schickt Value-Alarme über deinen eigenen Telegram-Bot.",
   "icons": { "128": "icon.png" },
   "action": { "default_popup": "popup.html", "default_icon": "icon.png" },

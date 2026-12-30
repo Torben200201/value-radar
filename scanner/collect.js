@@ -1,6 +1,7 @@
 // Diese Funktionen laufen im Tab der jeweiligen Seite und müssen in sich abgeschlossen sein.
 // Rückgabe { stop: 403 } heißt: Die Seite lehnt ab, der Scanner hört auf.
 
+// ids leer: Liste der Spiele mit vielen Wetten. ids 'sieg': Siegquoten [1, X, 2] aller Spiele aus derselben Übersicht.
 export async function winamax(ids, hours) {
   const parse = h => {
     const i = h.indexOf('PRELOADED_STATE'), j = h.indexOf('{', i);
@@ -26,6 +27,18 @@ export async function winamax(ids, hours) {
       const s = await get('/sportwetten/sports/1'), now = Date.now() / 1000;
       return { ids: Object.values(s.matches).filter(m => m.sportId == 1 && m.status == 'PREMATCH' && m.moreBets >= 40 &&
         m.matchStart > now + 600 && m.matchStart < now + hours * 3600).map(m => m.matchId) };
+    }
+    if (ids === 'sieg') {
+      const s = await get('/sportwetten/sports/1'), now = Date.now() / 1000, sieg = [];
+      let n = 0;
+      for (const m of Object.values(s.matches)) {
+        if (m.sportId != 1 || m.status != 'PREMATCH' || !m.competitor1Name || !m.competitor2Name || !(m.matchStart > now + 300 && m.matchStart < now + hours * 3600)) continue;
+        n++;
+        const o = (s.bets?.[m.mainBetId]?.outcomes || []).map(x => [String(s.outcomes?.[x]?.label || ''), +s.odds?.[x]]);
+        // Nur eindeutige Dreiwege-Wetten: in der Mitte steht das Unentschieden.
+        if (o.length === 3 && /^(x|n|unentschieden|remis)$/i.test(o[1][0].trim()) && o.every(e => e[1] > 1)) sieg.push({ t: `${m.competitor1Name} - ${m.competitor2Name}`, ts: m.matchStart, q: o.map(e => e[1]) });
+      }
+      return { sieg, n };
     }
     const games = [];
     let errors = 0;
@@ -58,6 +71,18 @@ export async function betano(leagues, urls, hours) {
     return r.json();
   };
   const walk = (o, f) => { if (o && typeof o === 'object') { f(o); for (const k in o) walk(o[k], f); } };
+  // Siegquoten [1, X, 2] nur, wenn der Markt eindeutig ist.
+  const sieg = ms => {
+    for (const m of Array.isArray(ms) ? ms : []) {
+      if (!/^(endergebnis|spielergebnis|ergebnis|1x2)$/i.test(String(m.name || '').trim())) continue;
+      const rows = m.tableLayout?.rows || [], s = m.selections?.length ? m.selections : rows.flatMap(r => (r.groupSelections || []).flatMap(g => g.selections || []));
+      if (s.length !== 3 || !s.every(x => x.price > 1)) continue;
+      const by = n => s.find(x => String(x.name || '').trim().toUpperCase() === n);
+      if (by('1') && by('X') && by('2')) return [by('1').price, by('X').price, by('2').price];
+      if (/^(x|unentschieden|remis)$/i.test(String(s[1].name || '').trim())) return s.map(x => x.price);
+    }
+    return null;
+  };
   const events = {}, odds = {};
   let errors = 0;
   try {
@@ -65,7 +90,7 @@ export async function betano(leagues, urls, hours) {
       try {
         walk(await get(`/sport/fussball/${l}/?req=la,s,stnf,c,mb`), o => {
           if (typeof o.url === 'string' && o.url.startsWith('/quoten/') && o.startTime > Date.now() && o.startTime < Date.now() + hours * 36e5)
-            events[o.url] = { u: o.url, n: o.name, ts: o.startTime };
+            events[o.url] = { u: o.url, n: o.name, ts: o.startTime, q: sieg(o.markets), m: (Array.isArray(o.markets) ? o.markets : []).slice(0, 3).map(m => m.name) };
         });
       } catch (e) { if (e.stop) throw e; errors++; }
     }));

@@ -1,5 +1,5 @@
 import { telegram } from './telegram.js';
-import { evaluate, findEvent, matchGame, isValue, MIN_K80 } from './logic.js';
+import { evaluate, findEvent, matchGame, isValue, MIN_K80, spiele } from './logic.js';
 import { mk, MERKUR_START } from './merkur.js';
 import { winamax, betano, LEAGUES } from './collect.js';
 import * as LZ from './langzeit.js';
@@ -7,6 +7,7 @@ import { zaehle, fasse, ligaVon, kennt, lies } from './wert.js';
 import { liesWoche, rechne, zuordnen } from './woche.js';
 
 const HOURS = 20;             // nur Spiele der nächsten 20 Stunden
+const SIEG_H = 48;            // Siegwetten der nächsten 48 Stunden vergleichen
 const FULL_EVERY = 2 * 36e5;  // alle Spiele nur alle 2 Stunden durchsehen, sonst nur die mit Duellen
 const FROM = 9, TO = 23;      // nachts Pause
 const MERKUR_MAX = 4 * 6e4;   // höchstens 4 Minuten je Scan bei Merkur, der Rest folgt beim nächsten
@@ -116,7 +117,7 @@ function withLang(text, lang, woche) {
   const head = `\n\n🏆 LANGZEIT · ${new Date(lang.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }).split(',')[0]}, ${hm(lang.at)} Uhr\n${lang.info}`;
   // Eine Zeile Daten für die App: Chance jeder offenen Wette in Promille.
   const w = Object.entries({ ...(woche?.voll ? woche.p : {}), ...(lang.wert?.voll ? lang.wert.p : {}) }).map(([id, p]) => `${id}=${Math.round(p * 1000)}`).join(' ');
-  let out = text + (w && text.length + head.length + w.length < 3300 ? `\n\n💼 OFFENE WETTEN (für die App) · ${Math.max(lang.wert?.at || 0, woche?.at || 0)}\n${w}` : '') + head;
+  let out = text + (w && text.length + head.length + w.length < 3950 ? `\n\n💼 OFFENE WETTEN (für die App) · ${Math.max(lang.wert?.at || 0, woche?.at || 0)}\n${w}` : '') + head;
   for (const b of lang.list) { const l = '\n' + langLine(b); if (out.length + l.length > 4000) break; out += l; }
   return out.slice(0, 4090);
 }
@@ -128,9 +129,19 @@ const puffer = b => b.p - b.p / (1 + b.ev);
 const oddsLine = (n, w, e, b3at) => `${n}: Winamax ${w ? de(w) : '–'} | ${e.a} ${de(e.q)}${e.a === 'Betano' ? ` (netto ${de(e.net)})` : e.a === 'bet365' && b3at ? ` (Stand ${hm(b3at)})` : ''}`;
 const oddsLines = d => [oddsLine(d.a, d.wa, d.ea, d.b3at), oddsLine(d.b, d.wb, d.eb, d.b3at)];
 
-function boardText(info, duels) {
+// Eine Zeile je Spiel: Einsatz in % der Rückzahlung, dann der beste Anbieter je Ausgang. ❗ = auffällig billig, Quote prüfen.
+const siegLine = s => `${s.kosten < 960 ? '❗' : s.kosten < 1000 ? '✅' : '▫️'} ${de(s.kosten / 10, 1)} % | ${s.t.replace(' - ', ' – ')} | ${day(s.ts)} | ${s.l.map((x, i) => `${'1X2'[i]} ${x.a} ${de(x.q)}`).join(' | ')}`;
+// So viele Zeilen, wie in max Zeichen passen, aber immer mindestens drei.
+function siegText(sieg, platz, max) {
+  if (!sieg?.length) return [];
+  const L = [`⚽ SPIELE 1X2 · Einsatz für 100 % Rückzahlung`];
+  for (const s of sieg.slice(0, max)) { const z = siegLine(s); if (L.length > 3 && L.join('\n').length + z.length > platz) break; L.push(z); }
+  return [L.join('\n'), ''];
+}
+function boardText(info, duels, sieg, voll) {
   const list = duels.slice(0, 8).map(d => `${isValue(d) ? '✅' : '▫️'} ${d.a} – ${d.b}\n${d.t}, ${day(d.ts)}\nX ${de(d.x)} · k80 ${d.k80} · X-Abw. ${d.xAbw > 0 ? '+' : ''}${de(d.xAbw, 1)} %\n${oddsLines(d).join('\n')}`);
   return [`📋 AKTUELLER SCAN · ${hm()} Uhr`, info, '', ...(list.length ? [list.join('\n\n'), ''] : []),
+    ...siegText(sieg, (voll ? 3950 : 2300) - list.join('\n\n').length - info.length, voll ? 20 : 8),
     'Quoten je Spieler: Winamax | beste externe Quote', `✅ = Value (k80 über ${MIN_K80} und X-Abw. über 0)`,
     `Automatisch alle 15 Minuten von ${FROM} bis ${TO} Uhr. Ist die Uhrzeit oben deutlich älter, ist der Computer oder Chrome aus oder die Automatik nicht an.`].join('\n');
 }
@@ -239,7 +250,14 @@ async function scan() {
     let games = (await loadGames(wTab, ids)).filter(g => g.du.length && g.ts > now + 300);
     const known = { at: full ? Date.now() : st.full.at, ids: games.map(g => g.id) };
 
-    let duels = [], matched = 0, mNote = '', bNote = '';
+    let duels = [], matched = 0, mNote = '', bNote = '', sieg = [], sNote = '', parts = null;
+    const ligen = async () => {
+      const t = await openTab('https://www.betano.de/sport/fussball/');
+      tabs.push(t);
+      parts = await inGroups(LEAGUES, 4, l => run(t, 'Betano', betano, [l, [], SIEG_H]));
+      if (parts.reduce((s, p) => s + p.errors, 0) === LEAGUES.length) throw new Error('Betano-Ligen nicht lesbar');
+      return t;
+    };
     if (games.length) {
       const t0 = Date.now(), M = await merkur(games, tabs);
       if (Date.now() - t0 > 6e4) games = (await loadGames(wTab, games.map(g => g.id))).filter(g => g.du.length);
@@ -250,10 +268,7 @@ async function scan() {
       if (B3) bNote = `, ${games.filter(g => b3Sc(g.t)).length} bei bet365 (Stand ${hm(B3.at)})`;
       const src = (g, p) => ({ bt: p[url.get(g.id)], mk: mSc(g.id), b3: b3Sc(g.t) });
       await status('Scan läuft …');
-      const bTab = await openTab('https://www.betano.de/sport/fussball/');
-      tabs.push(bTab);
-      const parts = await inGroups(LEAGUES, 4, l => run(bTab, 'Betano', betano, [l, [], HOURS + 2]));
-      if (parts.reduce((s, p) => s + p.errors, 0) === LEAGUES.length) throw new Error('Betano-Ligen nicht lesbar');
+      const bTab = await ligen();
       const events = [...new Map(parts.flatMap(p => p.events).map(e => [e.u, e])).values()];
       const url = new Map(games.map(g => [g.id, findEvent(events, g)?.u]).filter(e => e[1]));
       matched = url.size;
@@ -278,11 +293,21 @@ async function scan() {
       }
       await local.set({ sent });
     }
+    // Siegwetten vergleichen. Klappt das nicht, bleibt der Duell-Scan trotzdem gültig.
+    try {
+      if (!parts) await ligen();
+      const { sieg: wx, n } = await run(wTab, 'Winamax', winamax, ['sieg', SIEG_H]), bt = [...new Map(parts.flatMap(p => p.events).map(e => [e.u, e])).values()];
+      sieg = spiele(wx, bt);
+      sNote = `. Siegwetten: ${sieg.length} Spiele verglichen (${wx.length} bei Winamax, ${bt.filter(e => e.q).length} bei Betano)`;
+      // Heißt die Wette anders als erwartet, steht es hier, statt still zu fehlen.
+      if (n && !wx.length) sNote += `. Winamax-Siegquoten nicht erkannt (${n} Spiele)`;
+      if (bt.length && !bt.some(e => e.q)) sNote += `. Betano-Siegquoten nicht erkannt, vorhanden: ${[...new Set(bt.flatMap(e => e.m))].slice(0, 4).join(', ') || 'keine Wetten in der Übersicht'}`;
+    } catch (e) { if (e instanceof Stop) throw e; sNote = `. Siegwetten: ${e.message}`; }
     const hits = duels.filter(isValue).length;
-    const info = games.length ? `${games.length} Spiele mit Duellen, ${matched} bei Betano${mNote}${bNote}, ${duels.length} Duelle berechnet, ${hits} mit Value` : 'Keine Duelle in den nächsten 20 Stunden';
+    const info = (games.length ? `${games.length} Spiele mit Duellen, ${matched} bei Betano${mNote}${bNote}, ${duels.length} Duelle berechnet, ${hits} mit Value` : 'Keine Duelle in den nächsten 20 Stunden') + sNote;
     await status(info, { full: known, top: duels.slice(0, 4), fails: 0 });
-    await board(boardText(info, duels)).catch(() => {});
-    if (games.length) await fresh(boardText(info, duels).replace('📋 AKTUELLER SCAN', '🔄 NEUER SCAN').split('\n\nQuoten je Spieler')[0]).catch(() => {});
+    await board(boardText(info, duels, sieg)).catch(() => {});
+    if (games.length || sieg.length) await fresh(boardText(info, duels, sieg, true).replace('📋 AKTUELLER SCAN', '🔄 NEUER SCAN').split('\n\nQuoten je Spieler')[0]).catch(() => {});
   } catch (e) {
     const { fails = 0, on } = await local.get(['fails', 'on']);
     await status('Fehler: ' + e.message, { fails: fails + 1 });
