@@ -6,8 +6,8 @@ import * as LZ from './langzeit.js';
 import { zaehle, fasse, ligaVon, kennt, lies } from './wert.js';
 import { liesWoche, rechne, zuordnen } from './woche.js';
 
-const HOURS = 20;             // nur Spiele der nächsten 20 Stunden
-const SIEG_H = 48;            // Siegwetten der nächsten 48 Stunden vergleichen
+const HOURS = 72;             // Torschützen-Duelle der nächsten 72 Stunden
+const SIEG_H = 72;            // Siegwetten der nächsten 72 Stunden vergleichen
 const OPS_MAX = 40;           // höchstens so viele Spiele je Scan bei Oddspedia nachfragen
 const OPS_FRESH = 45 * 6e4;   // Quoten von dort höchstens so lange verwenden
 const FULL_EVERY = 2 * 36e5;  // alle Spiele nur alle 2 Stunden durchsehen, sonst nur die mit Duellen
@@ -258,7 +258,7 @@ async function opSieg(wx, bt, tabs) {
           const u = lu(sport, 1), e = (await hol([u]))[u];
           if (!e?.m.length) continue;
           L = e.m;
-          const mehr = Array.from({ length: Math.min(e.pages, 12) - 1 }, (_, i) => lu(sport, i + 2));
+          const mehr = Array.from({ length: Math.min(e.pages, 20) - 1 }, (_, i) => lu(sport, i + 2));
           for (const x of Object.values(await hol(mehr))) L.push(...x.m);
           break;
         }
@@ -360,7 +360,7 @@ async function scan() {
       if (bt.length && !bt.some(e => e.q)) sNote += `. Betano-Siegquoten nicht erkannt, vorhanden: ${[...new Set(bt.flatMap(e => e.m))].slice(0, 4).join(', ') || 'keine Wetten in der Übersicht'}`;
     } catch (e) { if (e instanceof Stop) throw e; sNote = `. Siegwetten: ${e.message}`; }
     const hits = duels.filter(isValue).length;
-    const info = (games.length ? `${games.length} Spiele mit Duellen, ${matched} bei Betano${mNote}${bNote}, ${duels.length} Duelle berechnet, ${hits} mit Value` : 'Keine Duelle in den nächsten 20 Stunden') + sNote;
+    const info = (games.length ? `${games.length} Spiele mit Duellen, ${matched} bei Betano${mNote}${bNote}, ${duels.length} Duelle berechnet, ${hits} mit Value` : `Keine Duelle in den nächsten ${HOURS} Stunden`) + sNote;
     await status(info, { full: known, top: duels.slice(0, 4), fails: 0 });
     await board(boardText(info, duels, sieg)).catch(() => {});
     if (games.length || sieg.length) await fresh(boardText(info, duels, sieg, true).replace('📋 AKTUELLER SCAN', '🔄 NEUER SCAN').split('\n\nQuoten je Spieler')[0]).catch(() => {});
